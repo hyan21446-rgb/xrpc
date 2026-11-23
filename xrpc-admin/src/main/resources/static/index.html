@@ -227,6 +227,13 @@ async function publishRule() {
   const dataId = document.getElementById('ruleDataId').textContent;
   const content = document.getElementById('ruleText').value;
   if (!dataId || dataId === '选择服务后自动生成') return;
+  const resp = await fetch('/api/rule', {method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({dataId, content})});
+  const msg = document.getElementById('ruleMsg');
+  msg.className = resp.ok ? 'ok' : 'err';
+  msg.textContent = resp.ok ? '已发布，实例侧监听器将热更生效' : '发布失败：' + await resp.text();
+}
 
 async function loadStatus() {
   try { lastStatus = await (await fetch('/api/status')).json(); } catch { return; }
