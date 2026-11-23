@@ -1,0 +1,5 @@
+com/xrpc/test/StarterAnnotationFlowTest.class
+com/xrpc/test/StarterAnnotationFlowTest$GreeterService.class
+com/xrpc/test/StarterAnnotationFlowTest$App.class
+com/xrpc/test/StarterAnnotationFlowTest$GreeterClient.class
+com/xrpc/test/StarterAnnotationFlowTest$GreeterServiceImpl.class

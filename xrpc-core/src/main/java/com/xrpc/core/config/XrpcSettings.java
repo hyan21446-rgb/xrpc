@@ -1,0 +1,110 @@
+package com.xrpc.core.config;
+
+import com.xrpc.api.XrpcConstants;
+
+/**
+ * Application-level settings; every value is the last resort of the
+ * method-level > interface-level > application-level precedence chain.
+ */
+public final class XrpcSettings {
+
+    private final String application;
+    private final int serverPort;
+    private final long defaultTimeoutMillis;
+    private final int defaultRetries;
+    private final String defaultCluster;
+    private final String defaultLoadBalance;
+    private final String serialization;
+
+    private XrpcSettings(Builder b) {
+        this.application = b.application;
+        this.serverPort = b.serverPort;
+        this.defaultTimeoutMillis = b.defaultTimeoutMillis;
+        this.defaultRetries = b.defaultRetries;
+        this.defaultCluster = b.defaultCluster;
+        this.defaultLoadBalance = b.defaultLoadBalance;
+        this.serialization = b.serialization;
+    }
+
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    public String application() {
+        return application;
+    }
+
+    public int serverPort() {
+        return serverPort;
+    }
+
+    public long defaultTimeoutMillis() {
+        return defaultTimeoutMillis;
+    }
+
+    public int defaultRetries() {
+        return defaultRetries;
+    }
+
+    public String defaultCluster() {
+        return defaultCluster;
+    }
+
+    public String defaultLoadBalance() {
+        return defaultLoadBalance;
+    }
+
+    public String serialization() {
+        return serialization;
+    }
+
+    public static final class Builder {
+
+        private String application = "default";
+        private int serverPort = 20880;
+        private long defaultTimeoutMillis = XrpcConstants.DEFAULT_TIMEOUT_MILLIS;
+        private int defaultRetries = XrpcConstants.DEFAULT_RETRIES;
+        private String defaultCluster = "failover";
+        private String defaultLoadBalance = "";
+        private String serialization = "hessian";
+
+        public Builder application(String application) {
+            this.application = application;
+            return this;
+        }
+
+        public Builder serverPort(int serverPort) {
+            this.serverPort = serverPort;
+            return this;
+        }
+
+        public Builder defaultTimeoutMillis(long defaultTimeoutMillis) {
+            this.defaultTimeoutMillis = defaultTimeoutMillis;
+            return this;
+        }
+
+        public Builder defaultRetries(int defaultRetries) {
+            this.defaultRetries = defaultRetries;
+            return this;
+        }
+
+        public Builder defaultCluster(String defaultCluster) {
+            this.defaultCluster = defaultCluster;
+            return this;
+        }
+
+        public Builder defaultLoadBalance(String defaultLoadBalance) {
+            this.defaultLoadBalance = defaultLoadBalance;
+            return this;
+        }
+
+        public Builder serialization(String serialization) {
+            this.serialization = serialization;
+            return this;
+        }
+
+        public XrpcSettings build() {
+            return new XrpcSettings(this);
+        }
+    }
+}

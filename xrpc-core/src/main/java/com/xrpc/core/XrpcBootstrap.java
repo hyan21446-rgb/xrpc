@@ -1,0 +1,179 @@
+package com.xrpc.core;
+
+import com.xrpc.api.common.ServiceInstance;
+import com.xrpc.api.extension.ClusterInvoker;
+import com.xrpc.api.extension.Filter;
+import com.xrpc.api.extension.Registry;
+import com.xrpc.api.extension.Serialization;
+import com.xrpc.api.spi.ExtensionLoader;
+import com.xrpc.core.config.ReferenceConfig;
+import com.xrpc.core.config.XrpcSettings;
+import com.xrpc.core.consumer.InvokerInvocationHandler;
+import com.xrpc.core.consumer.RemoteNodeInvoker;
+import com.xrpc.core.consumer.ServiceDirectory;
+import com.xrpc.core.server.ProviderServerHandler;
+import com.xrpc.core.server.ServiceRepository;
+import com.xrpc.registry.memory.InMemoryRegistry;
+import com.xrpc.remoting.client.XrpcClient;
+import com.xrpc.remoting.server.XrpcServer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.lang.reflect.Proxy;
+import java.net.InetAddress;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+/**
+ * Kernel facade assembling transport, registry, cluster and proxies.
+ * Spring-free; the starter is a thin layer over this class.
+ */
+public final class XrpcBootstrap implements AutoCloseable {
+
+    private static final Logger log = LoggerFactory.getLogger(XrpcBootstrap.class);
+
+    private final XrpcSettings settings;
+    private final Registry registry;
+    private final Serialization serialization;
+    private final ServiceRepository repository = new ServiceRepository();
+    private final XrpcClient client = new XrpcClient();
+    private final List<Filter> filters = new CopyOnWriteArrayList<>();
+    private final List<ServiceDirectory> directories = new CopyOnWriteArrayList<>();
+    private final List<ExportedService> exported = new CopyOnWriteArrayList<>();
+
+    private volatile XrpcServer server;
+    private volatile String host;
+
+    private XrpcBootstrap(XrpcSettings settings, Registry registry) {
+        this.settings = settings;
+        this.registry = registry;
+        this.serialization = ExtensionLoader.get(Serialization.class, settings.serialization());
+    }
+
+    public static XrpcBootstrap start(XrpcSettings settings, Registry registry) {
+        return new XrpcBootstrap(settings, registry);
+    }
+
+    /** Convenience for JVM-local mode (tests, demos): in-memory registry + defaults. */
+    public static XrpcBootstrap inMemory() {
+        return start(XrpcSettings.builder().build(), new InMemoryRegistry());
+    }
+
+    public XrpcBootstrap addFilter(Filter filter) {
+        filters.add(filter);
+        filters.sort(java.util.Comparator.comparingInt(Filter::order));
+        return this;
+    }
+
+    public synchronized <T> void export(Class<T> interfaceClass, T impl, String group, String version) {
+        repository.register(interfaceClass, impl, group, version);
+        ensureServerStarted();
+        try {
+            ServiceInstance instance = ServiceInstance.of(localHost(), server.port());
+            String serviceKey = com.xrpc.common.ServiceKey.build(group, interfaceClass.getName(), version);
+            registry.register(serviceKey, instance);
+            exported.add(new ExportedService(serviceKey, instance));
+        } catch (Exception e) {
+            throw new IllegalStateException("registry register failed", e);
+        }
+        log.info("exported {} as {}@{}", interfaceClass.getName(), group + ":" + version, server.port());
+    }
+
+    /** Exports an implementation annotated with {@code @XrpcService}. */
+    public void export(Object annotatedImpl) {
+        com.xrpc.api.annotation.XrpcService anno =
+                annotatedImpl.getClass().getAnnotation(com.xrpc.api.annotation.XrpcService.class);
+        if (anno == null) {
+            throw new IllegalArgumentException(annotatedImpl.getClass().getName() + " is not @XrpcService annotated");
+        }
+        Class<?> iface = anno.interfaceClass() != void.class
+                ? anno.interfaceClass() : singleInterface(annotatedImpl);
+        @SuppressWarnings("unchecked")
+        Class<Object> typed = (Class<Object>) iface;
+        export(typed, annotatedImpl, anno.group(),
+                anno.version().isEmpty() ? com.xrpc.api.XrpcConstants.DEFAULT_VERSION : anno.version());
+    }
+
+    @SuppressWarnings("unchecked")
+    public <T> T refer(Class<T> interfaceClass, ReferenceConfig config) {
+        String version = config.version().isEmpty()
+                ? com.xrpc.api.XrpcConstants.DEFAULT_VERSION : config.version();
+        String serviceKey = com.xrpc.common.ServiceKey.build(config.group(), interfaceClass.getName(), version);
+        ServiceDirectory directory;
+        try {
+            if (!config.url().isEmpty()) {
+                String[] hostPort = config.url().split(":");
+                directory = ServiceDirectory.directUrl(hostPort[0], Integer.parseInt(hostPort[1]));
+            } else {
+                directory = ServiceDirectory.subscribe(registry, serviceKey);
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("subscribe failed for " + serviceKey, e);
+        }
+        directories.add(directory);
+
+        ClusterInvoker cluster = ExtensionLoader.get(ClusterInvoker.class,
+                config.cluster().isEmpty() ? settings.defaultCluster() : config.cluster());
+        RemoteNodeInvoker nodeInvoker = new RemoteNodeInvoker(client, serialization);
+        InvokerInvocationHandler handler = new InvokerInvocationHandler(
+                interfaceClass, config, settings, directory, cluster, nodeInvoker, List.copyOf(filters));
+        return (T) Proxy.newProxyInstance(interfaceClass.getClassLoader(),
+                new Class<?>[]{interfaceClass}, handler);
+    }
+
+    private synchronized void ensureServerStarted() {
+        if (server != null) {
+            return;
+        }
+        server = new XrpcServer(settings.serverPort(), new ProviderServerHandler(repository, serialization));
+        try {
+            server.start();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("server start interrupted", e);
+        }
+    }
+
+    private String localHost() {
+        if (host == null) {
+            try {
+                host = InetAddress.getLocalHost().getHostAddress();
+            } catch (Exception e) {
+                host = "127.0.0.1";
+            }
+        }
+        return host;
+    }
+
+    private static Class<?> singleInterface(Object impl) {
+        Class<?>[] interfaces = impl.getClass().getInterfaces();
+        if (interfaces.length != 1) {
+            throw new IllegalArgumentException(impl.getClass().getName()
+                    + " implements " + interfaces.length + " interfaces; specify interfaceClass explicitly");
+        }
+        return interfaces[0];
+    }
+
+    @Override
+    public synchronized void close() throws Exception {
+        for (ExportedService service : exported) {
+            try {
+                registry.unregister(service.serviceKey(), service.instance());
+            } catch (Exception ignored) {
+                // best effort during shutdown
+            }
+        }
+        for (ServiceDirectory directory : directories) {
+            directory.close();
+        }
+        if (server != null) {
+            server.close();
+        }
+        client.close();
+        registry.close();
+        log.info("xrpc bootstrap closed");
+    }
+
+    private record ExportedService(String serviceKey, ServiceInstance instance) {
+    }
+}

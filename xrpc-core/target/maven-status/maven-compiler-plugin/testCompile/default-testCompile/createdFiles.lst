@@ -1,0 +1,5 @@
+com/xrpc/core/EndToEndTest$RiskyService.class
+com/xrpc/core/EndToEndTest.class
+com/xrpc/core/EndToEndTest$EchoService.class
+com/xrpc/core/EndToEndTest$RiskyServiceImpl.class
+com/xrpc/core/EndToEndTest$EchoServiceImpl.class

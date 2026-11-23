@@ -1,0 +1,50 @@
+{
+  "groups": [
+    {
+      "name": "xrpc",
+      "type": "com.xrpc.spring.boot.XrpcProperties",
+      "sourceType": "com.xrpc.spring.boot.XrpcProperties"
+    }
+  ],
+  "properties": [
+    {
+      "name": "xrpc.application",
+      "type": "java.lang.String",
+      "sourceType": "com.xrpc.spring.boot.XrpcProperties",
+      "defaultValue": "default"
+    },
+    {
+      "name": "xrpc.port",
+      "type": "java.lang.Integer",
+      "sourceType": "com.xrpc.spring.boot.XrpcProperties",
+      "defaultValue": 20880
+    },
+    {
+      "name": "xrpc.registry-address",
+      "type": "java.lang.String",
+      "description": "Nacos server address, e.g. 127.0.0.1:8848.",
+      "sourceType": "com.xrpc.spring.boot.XrpcProperties",
+      "defaultValue": "127.0.0.1:8848"
+    },
+    {
+      "name": "xrpc.registry-type",
+      "type": "java.lang.String",
+      "description": "Registry type: memory (local mode) or nacos.",
+      "sourceType": "com.xrpc.spring.boot.XrpcProperties",
+      "defaultValue": "memory"
+    },
+    {
+      "name": "xrpc.retries",
+      "type": "java.lang.Integer",
+      "sourceType": "com.xrpc.spring.boot.XrpcProperties",
+      "defaultValue": 2
+    },
+    {
+      "name": "xrpc.timeout-millis",
+      "type": "java.lang.Long",
+      "sourceType": "com.xrpc.spring.boot.XrpcProperties",
+      "defaultValue": 1000
+    }
+  ],
+  "hints": []
+}
