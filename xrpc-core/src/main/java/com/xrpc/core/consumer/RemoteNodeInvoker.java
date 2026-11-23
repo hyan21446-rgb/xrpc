@@ -38,6 +38,15 @@ public final class RemoteNodeInvoker implements NodeInvoker {
 
     @Override
     public Object invoke(ServiceInstance target, Invocation invocation) throws Throwable {
+        com.xrpc.api.common.ActiveCalls.begin(target.instanceId());
+        try {
+            return doInvoke(target, invocation);
+        } finally {
+            com.xrpc.api.common.ActiveCalls.end(target.instanceId());
+        }
+    }
+
+    private Object doInvoke(ServiceInstance target, Invocation invocation) throws Throwable {
         XrpcRequest request = toRequest(invocation);
         byte[] body;
         try {

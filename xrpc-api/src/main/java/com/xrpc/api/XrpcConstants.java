@@ -16,6 +16,7 @@ public final class XrpcConstants {
 
     /** Internal attachment keys (framework-private protocol over attachments). */
     public static final String ATTACHMENT_KEY_LOADBALANCE = "xrpc.loadbalance";
+    public static final String ATTACHMENT_KEY_FORKS = "xrpc.forks";
 
     private XrpcConstants() {
     }

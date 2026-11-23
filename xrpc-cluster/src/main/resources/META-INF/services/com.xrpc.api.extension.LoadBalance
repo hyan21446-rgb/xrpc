@@ -1,2 +1,6 @@
 com.xrpc.cluster.loadbalance.RandomLoadBalance
 com.xrpc.cluster.loadbalance.RoundRobinLoadBalance
+com.xrpc.cluster.loadbalance.WeightedRoundRobinLoadBalance
+com.xrpc.cluster.loadbalance.WeightedRandomLoadBalance
+com.xrpc.cluster.loadbalance.LeastActiveLoadBalance
+com.xrpc.cluster.loadbalance.ConsistentHashLoadBalance

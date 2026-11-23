@@ -1,3 +1,4 @@
+com/xrpc/api/common/ActiveCalls.class
 com/xrpc/api/annotation/XrpcReference.class
 com/xrpc/api/common/ServiceInstance.class
 com/xrpc/api/exception/XrpcNetworkException.class

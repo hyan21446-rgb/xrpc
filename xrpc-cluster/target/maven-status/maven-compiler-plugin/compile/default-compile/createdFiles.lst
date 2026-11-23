@@ -1,4 +1,12 @@
+com/xrpc/cluster/loadbalance/WeightedRoundRobinLoadBalance$Weight.class
+com/xrpc/cluster/loadbalance/WeightedRandomLoadBalance.class
+com/xrpc/cluster/faulttolerance/FailsafeClusterInvoker.class
+com/xrpc/cluster/loadbalance/ConsistentHashLoadBalance$Ring.class
 com/xrpc/cluster/faulttolerance/FailoverClusterInvoker.class
+com/xrpc/cluster/faulttolerance/ForkingClusterInvoker.class
+com/xrpc/cluster/loadbalance/WeightedRoundRobinLoadBalance.class
+com/xrpc/cluster/loadbalance/LeastActiveLoadBalance.class
+com/xrpc/cluster/loadbalance/ConsistentHashLoadBalance.class
 com/xrpc/cluster/loadbalance/RandomLoadBalance.class
 com/xrpc/cluster/loadbalance/RoundRobinLoadBalance.class
 com/xrpc/cluster/faulttolerance/FailfastClusterInvoker.class
