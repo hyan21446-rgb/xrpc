@@ -1,1 +1,2 @@
 com/xrpc/registry/memory/InMemoryRegistry.class
+com/xrpc/registry/memory/InMemoryDynamicConfig.class

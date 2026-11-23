@@ -6,6 +6,8 @@ import com.xrpc.api.extension.Filter;
 import com.xrpc.api.extension.Registry;
 import com.xrpc.api.extension.Serialization;
 import com.xrpc.api.spi.ExtensionLoader;
+import com.xrpc.cluster.router.RouterChain;
+import com.xrpc.cluster.router.TagRouter;
 import com.xrpc.core.config.ReferenceConfig;
 import com.xrpc.core.config.XrpcSettings;
 import com.xrpc.core.consumer.InvokerInvocationHandler;
@@ -34,24 +36,33 @@ public final class XrpcBootstrap implements AutoCloseable {
 
     private final XrpcSettings settings;
     private final Registry registry;
+    private final com.xrpc.api.extension.DynamicConfig dynamicConfig;
     private final Serialization serialization;
     private final ServiceRepository repository = new ServiceRepository();
     private final XrpcClient client = new XrpcClient();
     private final List<Filter> filters = new CopyOnWriteArrayList<>();
     private final List<ServiceDirectory> directories = new CopyOnWriteArrayList<>();
     private final List<ExportedService> exported = new CopyOnWriteArrayList<>();
+    private final List<RegisteredConfigListener> configListeners = new CopyOnWriteArrayList<>();
 
     private volatile XrpcServer server;
     private volatile String host;
 
-    private XrpcBootstrap(XrpcSettings settings, Registry registry) {
+    private XrpcBootstrap(XrpcSettings settings, Registry registry,
+                          com.xrpc.api.extension.DynamicConfig dynamicConfig) {
         this.settings = settings;
         this.registry = registry;
+        this.dynamicConfig = dynamicConfig;
         this.serialization = ExtensionLoader.get(Serialization.class, settings.serialization());
     }
 
     public static XrpcBootstrap start(XrpcSettings settings, Registry registry) {
-        return new XrpcBootstrap(settings, registry);
+        return new XrpcBootstrap(settings, registry, null);
+    }
+
+    public static XrpcBootstrap start(XrpcSettings settings, Registry registry,
+                                      com.xrpc.api.extension.DynamicConfig dynamicConfig) {
+        return new XrpcBootstrap(settings, registry, dynamicConfig);
     }
 
     /** Convenience for JVM-local mode (tests, demos): in-memory registry + defaults. */
@@ -112,13 +123,39 @@ public final class XrpcBootstrap implements AutoCloseable {
         }
         directories.add(directory);
 
+        RouterChain routerChain = buildRouterChain(serviceKey);
         ClusterInvoker cluster = ExtensionLoader.get(ClusterInvoker.class,
                 config.cluster().isEmpty() ? settings.defaultCluster() : config.cluster());
         RemoteNodeInvoker nodeInvoker = new RemoteNodeInvoker(client, serialization);
         InvokerInvocationHandler handler = new InvokerInvocationHandler(
-                interfaceClass, config, settings, directory, cluster, nodeInvoker, List.copyOf(filters));
+                interfaceClass, config, settings, directory, routerChain, cluster, nodeInvoker,
+                List.copyOf(filters));
         return (T) Proxy.newProxyInstance(interfaceClass.getClassLoader(),
                 new Class<?>[]{interfaceClass}, handler);
+    }
+
+    /** Static tag router + (optional) dynamic condition rules from DynamicConfig, hot-updated. */
+    private RouterChain buildRouterChain(String serviceKey) {
+        RouterChain chain = new RouterChain();
+        chain.addRouter(new TagRouter());
+        if (dynamicConfig != null) {
+            String dataId = com.xrpc.api.XrpcConstants.ROUTER_DATA_ID_PREFIX + serviceKey;
+            String group = com.xrpc.api.XrpcConstants.CONFIG_GROUP;
+            try {
+                String initial = dynamicConfig.get(dataId, group, 3000);
+                if (initial != null && !initial.isBlank()) {
+                    chain.applyRuleText(initial);
+                }
+                com.xrpc.api.extension.DynamicConfig.ConfigListener listener = (id, content) ->
+                        chain.applyRuleText(content == null ? "" : content);
+                dynamicConfig.addListener(dataId, group, listener);
+                configListeners.add(new RegisteredConfigListener(dataId, group, listener));
+            } catch (Exception e) {
+                log.warn("router rule subscription failed for {} (continuing with static routing): {}",
+                        dataId, e.getMessage());
+            }
+        }
+        return chain;
     }
 
     private synchronized void ensureServerStarted() {
@@ -166,6 +203,12 @@ public final class XrpcBootstrap implements AutoCloseable {
         for (ServiceDirectory directory : directories) {
             directory.close();
         }
+        if (dynamicConfig != null) {
+            for (RegisteredConfigListener registered : configListeners) {
+                dynamicConfig.removeListener(registered.dataId(), registered.group(), registered.listener());
+            }
+            dynamicConfig.close();
+        }
         if (server != null) {
             server.close();
         }
@@ -175,5 +218,9 @@ public final class XrpcBootstrap implements AutoCloseable {
     }
 
     private record ExportedService(String serviceKey, ServiceInstance instance) {
+    }
+
+    private record RegisteredConfigListener(String dataId, String group,
+                                            com.xrpc.api.extension.DynamicConfig.ConfigListener listener) {
     }
 }

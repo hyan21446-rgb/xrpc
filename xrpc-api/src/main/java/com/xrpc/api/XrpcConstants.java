@@ -17,6 +17,13 @@ public final class XrpcConstants {
     /** Internal attachment keys (framework-private protocol over attachments). */
     public static final String ATTACHMENT_KEY_LOADBALANCE = "xrpc.loadbalance";
     public static final String ATTACHMENT_KEY_FORKS = "xrpc.forks";
+    public static final String ATTACHMENT_KEY_TAG = "xrpc.tag";
+
+    /** DynamicConfig group for xrpc-managed keys. */
+    public static final String CONFIG_GROUP = "xrpc";
+
+    /** dataId pattern prefix for per-service router rules. */
+    public static final String ROUTER_DATA_ID_PREFIX = "xrpc.router.";
 
     private XrpcConstants() {
     }

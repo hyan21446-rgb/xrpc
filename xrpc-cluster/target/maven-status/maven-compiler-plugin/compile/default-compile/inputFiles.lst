@@ -8,3 +8,6 @@
 /Users/hongzhi/workspace/xrpc/xrpc-cluster/src/main/java/com/xrpc/cluster/loadbalance/RoundRobinLoadBalance.java
 /Users/hongzhi/workspace/xrpc/xrpc-cluster/src/main/java/com/xrpc/cluster/loadbalance/WeightedRandomLoadBalance.java
 /Users/hongzhi/workspace/xrpc/xrpc-cluster/src/main/java/com/xrpc/cluster/loadbalance/WeightedRoundRobinLoadBalance.java
+/Users/hongzhi/workspace/xrpc/xrpc-cluster/src/main/java/com/xrpc/cluster/router/ConditionRouter.java
+/Users/hongzhi/workspace/xrpc/xrpc-cluster/src/main/java/com/xrpc/cluster/router/RouterChain.java
+/Users/hongzhi/workspace/xrpc/xrpc-cluster/src/main/java/com/xrpc/cluster/router/TagRouter.java

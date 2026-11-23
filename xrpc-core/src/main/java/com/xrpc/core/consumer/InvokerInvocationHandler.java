@@ -1,10 +1,12 @@
 package com.xrpc.core.consumer;
 
 import com.xrpc.api.XrpcConstants;
+import com.xrpc.api.annotation.XrpcMethod;
 import com.xrpc.api.context.RpcContext;
 import com.xrpc.api.extension.ClusterInvoker;
 import com.xrpc.api.extension.NodeInvoker;
 import com.xrpc.api.invocation.Invocation;
+import com.xrpc.cluster.router.RouterChain;
 import com.xrpc.core.config.ReferenceConfig;
 import com.xrpc.core.config.XrpcSettings;
 import com.xrpc.core.filter.DefaultFilterChain;
@@ -16,26 +18,31 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * JDK dynamic proxy handler: turns interface calls into Invocations, merges
- * implicit context, runs the consumer filter chain, then hands off to the
- * fault-tolerance policy with the live directory snapshot.
+ * JDK dynamic proxy handler: turns interface calls into Invocations, resolves
+ * the method-level &gt; interface-level &gt; application-level precedence chain,
+ * merges implicit context, runs the consumer filter chain, routes the snapshot,
+ * then hands off to the fault-tolerance policy.
  */
 public final class InvokerInvocationHandler implements InvocationHandler {
+
     private final Class<?> interfaceClass;
     private final ReferenceConfig config;
     private final XrpcSettings settings;
     private final ServiceDirectory directory;
+    private final RouterChain routerChain;
     private final ClusterInvoker cluster;
     private final NodeInvoker nodeInvoker;
     private final List<com.xrpc.api.extension.Filter> filters;
 
     public InvokerInvocationHandler(Class<?> interfaceClass, ReferenceConfig config, XrpcSettings settings,
-                             ServiceDirectory directory, ClusterInvoker cluster, NodeInvoker nodeInvoker,
-                             List<com.xrpc.api.extension.Filter> filters) {
+                                    ServiceDirectory directory, RouterChain routerChain,
+                                    ClusterInvoker cluster, NodeInvoker nodeInvoker,
+                                    List<com.xrpc.api.extension.Filter> filters) {
         this.interfaceClass = interfaceClass;
         this.config = config;
         this.settings = settings;
         this.directory = directory;
+        this.routerChain = routerChain;
         this.cluster = cluster;
         this.nodeInvoker = nodeInvoker;
         this.filters = filters;
@@ -66,15 +73,19 @@ public final class InvokerInvocationHandler implements InvocationHandler {
             paramTypes[i] = types[i].getName();
         }
 
+        // precedence: method-level > interface-level (reference config) > application-level (settings)
+        XrpcMethod methodConfig = method.getAnnotation(XrpcMethod.class);
         Map<String, String> attachments = new HashMap<>(RpcContext.getContext().attachments());
-        String lb = !config.loadBalance().isEmpty() ? config.loadBalance() : settings.defaultLoadBalance();
+        String lb = pick(methodConfig != null ? methodConfig.loadBalance() : "",
+                config.loadBalance(), settings.defaultLoadBalance());
         if (!lb.isEmpty()) {
             attachments.put(XrpcConstants.ATTACHMENT_KEY_LOADBALANCE, lb);
         }
-
-        long timeout = config.timeoutMillis() > 0 ? config.timeoutMillis() : settings.defaultTimeoutMillis();
-        int retries = config.retries() >= 0 ? config.retries() : settings.defaultRetries();
-        String group = config.group().isEmpty() ? "" : config.group();
+        long timeout = pickPositive(methodConfig != null ? methodConfig.timeout() : 0,
+                config.timeoutMillis(), settings.defaultTimeoutMillis());
+        int retries = pickNonNegative(methodConfig != null ? methodConfig.retries() : -1,
+                config.retries(), settings.defaultRetries());
+        String group = config.group();
         String version = config.version().isEmpty() ? XrpcConstants.DEFAULT_VERSION : config.version();
 
         Invocation invocation = new RpcInvocation(interfaceClass.getName(), group, version,
@@ -83,7 +94,37 @@ public final class InvokerInvocationHandler implements InvocationHandler {
                 timeout, retries);
 
         DefaultFilterChain chain = new DefaultFilterChain(filters, inv ->
-                cluster.invoke(directory.instances(), inv, nodeInvoker));
+                cluster.invoke(routerChain.route(directory.instances(), inv), inv, nodeInvoker));
         return chain.next(invocation);
+    }
+
+    private static String pick(String methodLevel, String interfaceLevel, String appLevel) {
+        if (methodLevel != null && !methodLevel.isEmpty()) {
+            return methodLevel;
+        }
+        if (interfaceLevel != null && !interfaceLevel.isEmpty()) {
+            return interfaceLevel;
+        }
+        return appLevel == null ? "" : appLevel;
+    }
+
+    private static long pickPositive(long methodLevel, long interfaceLevel, long appLevel) {
+        if (methodLevel > 0) {
+            return methodLevel;
+        }
+        if (interfaceLevel > 0) {
+            return interfaceLevel;
+        }
+        return appLevel;
+    }
+
+    private static int pickNonNegative(int methodLevel, int interfaceLevel, int appLevel) {
+        if (methodLevel >= 0) {
+            return methodLevel;
+        }
+        if (interfaceLevel >= 0) {
+            return interfaceLevel;
+        }
+        return appLevel;
     }
 }
