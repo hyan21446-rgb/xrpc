@@ -1,15 +1,16 @@
-package com.xrpc.test;
+package com.xrpc.test.starter;
 
-import com.xrpc.api.annotation.XrpcService;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.stereotype.Component;
+
+import com.xrpc.api.annotation.XrpcReference;
+import com.xrpc.api.annotation.XrpcService;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -18,14 +19,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Metrics wiring: with Micrometer present, every RPC lands in
  * {@code xrpc.calls} tagged by service/method/side/outcome.
  */
-@SpringBootTest(classes = {StarterMetricsTest.App.class,
-        StarterMetricsTest.MetricsServiceImpl.class, StarterMetricsTest.MetricsClient.class},
+@SpringBootTest(classes = {StarterTestConfig.class,
+        StarterMetricsTest.MetricsBeans.class,
+        StarterMetricsTest.MetricsServiceImpl.class,
+        StarterMetricsTest.MetricsClient.class},
         properties = {"xrpc.registry-type=memory", "xrpc.port=0"})
 class StarterMetricsTest {
 
-    @AutoConfiguration
-    @Import(com.xrpc.spring.boot.XrpcAutoConfiguration.class)
-    static class App {
+    /** Only this test registers a MeterRegistry, so only it exercises MetricsFilter. */
+    @Configuration
+    static class MetricsBeans {
 
         @Bean
         MeterRegistry meterRegistry() {
@@ -49,7 +52,7 @@ class StarterMetricsTest {
     @Component
     static class MetricsClient {
 
-        @com.xrpc.api.annotation.XrpcReference
+        @XrpcReference
         private MetricsService service;
 
         String call() {

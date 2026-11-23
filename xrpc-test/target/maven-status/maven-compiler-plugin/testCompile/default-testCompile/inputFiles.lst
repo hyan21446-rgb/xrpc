@@ -1,2 +1,3 @@
-/Users/hongzhi/workspace/xrpc/xrpc-test/src/test/java/com/xrpc/test/StarterAnnotationFlowTest.java
-/Users/hongzhi/workspace/xrpc/xrpc-test/src/test/java/com/xrpc/test/StarterMetricsTest.java
+/Users/hongzhi/workspace/xrpc/xrpc-test/src/test/java/com/xrpc/test/starter/StarterAnnotationFlowTest.java
+/Users/hongzhi/workspace/xrpc/xrpc-test/src/test/java/com/xrpc/test/starter/StarterMetricsTest.java
+/Users/hongzhi/workspace/xrpc/xrpc-test/src/test/java/com/xrpc/test/starter/StarterTestConfig.java
