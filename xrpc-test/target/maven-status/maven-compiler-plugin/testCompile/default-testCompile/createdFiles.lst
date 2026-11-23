@@ -1,5 +1,10 @@
-com/xrpc/test/StarterAnnotationFlowTest.class
+com/xrpc/test/StarterMetricsTest$App.class
+com/xrpc/test/StarterMetricsTest$MetricsClient.class
 com/xrpc/test/StarterAnnotationFlowTest$GreeterService.class
 com/xrpc/test/StarterAnnotationFlowTest$App.class
+com/xrpc/test/StarterMetricsTest$MetricsService.class
+com/xrpc/test/StarterAnnotationFlowTest.class
+com/xrpc/test/StarterMetricsTest$MetricsServiceImpl.class
 com/xrpc/test/StarterAnnotationFlowTest$GreeterClient.class
+com/xrpc/test/StarterMetricsTest.class
 com/xrpc/test/StarterAnnotationFlowTest$GreeterServiceImpl.class

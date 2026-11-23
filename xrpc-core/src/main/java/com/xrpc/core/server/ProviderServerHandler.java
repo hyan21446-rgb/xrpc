@@ -37,6 +37,7 @@ public final class ProviderServerHandler implements ServerHandler {
     private final ServiceRepository repository;
     private final Serialization serialization;
     private final List<Filter> filters;
+    private final java.util.concurrent.atomic.AtomicLong inflight = new java.util.concurrent.atomic.AtomicLong();
 
     public ProviderServerHandler(ServiceRepository repository, Serialization serialization,
                                  List<Filter> filters) {
@@ -50,17 +51,35 @@ public final class ProviderServerHandler implements ServerHandler {
 
     @Override
     public void onFrame(Channel channel, MessageFrame request) {
-        XrpcResponse response;
+        inflight.incrementAndGet();
         try {
-            XrpcRequest req = serialization.deserialize(request.body(), XrpcRequest.class);
-            response = dispatch(req);
-        } catch (RejectionException e) {
-            response = XrpcResponse.error(e.responseCode(), String.valueOf(e.getMessage()));
-        } catch (Throwable t) {
-            log.warn("request {} rejected: {}", request.requestId(), t.getMessage());
-            response = XrpcResponse.error(ResponseCode.SERIALIZE_ERROR, String.valueOf(t.getMessage()));
+            XrpcResponse response;
+            try {
+                XrpcRequest req = serialization.deserialize(request.body(), XrpcRequest.class);
+                response = dispatch(req);
+            } catch (RejectionException e) {
+                response = XrpcResponse.error(e.responseCode(), String.valueOf(e.getMessage()));
+            } catch (Throwable t) {
+                log.warn("request {} rejected: {}", request.requestId(), t.getMessage());
+                response = XrpcResponse.error(ResponseCode.SERIALIZE_ERROR, String.valueOf(t.getMessage()));
+            }
+            writeResponse(channel, request, response);
+        } finally {
+            inflight.decrementAndGet();
         }
-        writeResponse(channel, request, response);
+    }
+
+    public long inflight() {
+        return inflight.get();
+    }
+
+    /** Graceful-shutdown drain: wait until no request is mid-dispatch (or timeout). */
+    public boolean awaitIdle(long timeoutMillis) throws InterruptedException {
+        long deadline = System.currentTimeMillis() + timeoutMillis;
+        while (inflight.get() > 0 && System.currentTimeMillis() < deadline) {
+            Thread.sleep(10);
+        }
+        return inflight.get() == 0;
     }
 
     private XrpcResponse dispatch(XrpcRequest req) throws Throwable {

@@ -21,7 +21,9 @@ import org.springframework.context.annotation.Bean;
 public class XrpcAutoConfiguration {
 
     @Bean(destroyMethod = "close")
-    public XrpcBootstrap xrpcBootstrap(XrpcProperties props) throws Exception {
+    public XrpcBootstrap xrpcBootstrap(XrpcProperties props,
+                                       org.springframework.beans.factory.ObjectProvider<io.micrometer.core.instrument.MeterRegistry> meterRegistryProvider)
+            throws Exception {
         Registry registry = buildRegistry(props);
         com.xrpc.api.extension.DynamicConfig dynamicConfig = buildDynamicConfig(props);
         XrpcSettings settings = XrpcSettings.builder()
@@ -41,6 +43,11 @@ public class XrpcAutoConfiguration {
         String token = props.getAuthToken();
         if (token != null && !token.isEmpty()) {
             bootstrap.enableTokenAuth(() -> token);
+        }
+        // attach metrics inside the bootstrap bean so every proxy created later sees it
+        io.micrometer.core.instrument.MeterRegistry meterRegistry = meterRegistryProvider.getIfAvailable();
+        if (meterRegistry != null) {
+            bootstrap.addFilter(new com.xrpc.spring.boot.filter.MetricsFilter(meterRegistry));
         }
         return bootstrap;
     }

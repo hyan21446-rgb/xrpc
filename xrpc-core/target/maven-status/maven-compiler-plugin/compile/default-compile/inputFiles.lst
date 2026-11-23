@@ -16,3 +16,4 @@
 /Users/hongzhi/workspace/xrpc/xrpc-core/src/main/java/com/xrpc/core/invocation/ProviderInvocation.java
 /Users/hongzhi/workspace/xrpc/xrpc-core/src/main/java/com/xrpc/core/server/ProviderServerHandler.java
 /Users/hongzhi/workspace/xrpc/xrpc-core/src/main/java/com/xrpc/core/server/ServiceRepository.java
+/Users/hongzhi/workspace/xrpc/xrpc-core/src/main/java/com/xrpc/core/snapshot/DirectorySnapshotStore.java

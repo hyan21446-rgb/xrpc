@@ -4,6 +4,7 @@ com/xrpc/core/server/ProviderServerHandler.class
 com/xrpc/core/XrpcBootstrap.class
 com/xrpc/core/config/ReferenceConfig.class
 com/xrpc/core/config/XrpcSettings.class
+com/xrpc/core/snapshot/DirectorySnapshotStore.class
 com/xrpc/core/filter/DefaultFilterChain.class
 com/xrpc/core/consumer/RemoteNodeInvoker$1.class
 com/xrpc/core/filter/RateLimitFilter$Rules.class

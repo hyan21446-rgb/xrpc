@@ -1,4 +1,5 @@
 META-INF/spring-configuration-metadata.json
 com/xrpc/spring/boot/XrpcProperties.class
+com/xrpc/spring/boot/filter/MetricsFilter.class
 com/xrpc/spring/boot/XrpcAnnotationBeanPostProcessor.class
 com/xrpc/spring/boot/XrpcAutoConfiguration.class

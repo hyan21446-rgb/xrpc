@@ -46,6 +46,7 @@ public final class XrpcBootstrap implements AutoCloseable {
     private final List<RegisteredConfigListener> configListeners = new CopyOnWriteArrayList<>();
 
     private volatile XrpcServer server;
+    private volatile ProviderServerHandler providerHandler;
     private volatile String host;
 
     private XrpcBootstrap(XrpcSettings settings, Registry registry,
@@ -195,7 +196,7 @@ public final class XrpcBootstrap implements AutoCloseable {
             return;
         }
         server = new XrpcServer(settings.serverPort(),
-                new ProviderServerHandler(repository, serialization, filters));
+                providerHandler = new ProviderServerHandler(repository, serialization, filters));
         try {
             server.start();
         } catch (InterruptedException e) {
@@ -226,11 +227,19 @@ public final class XrpcBootstrap implements AutoCloseable {
 
     @Override
     public synchronized void close() throws Exception {
+        // graceful shutdown: 1) stop traffic at the source (registry eviction first)
         for (ExportedService service : exported) {
             try {
                 registry.unregister(service.serviceKey(), service.instance());
             } catch (Exception ignored) {
                 // best effort during shutdown
+            }
+        }
+        // 2) drain in-flight provider work before closing the server
+        if (providerHandler != null) {
+            boolean drained = providerHandler.awaitIdle(30_000);
+            if (!drained) {
+                log.warn("shutdown proceeding with {} requests still in flight", providerHandler.inflight());
             }
         }
         for (ServiceDirectory directory : directories) {
