@@ -25,6 +25,7 @@ public class InstanceProbe {
 
     public record InstanceStatus(String instanceId, String host, int adminPort,
                                  String application, Map<String, String> breakers,
+                                 java.util.List<String> exportedServices,
                                  java.util.List<java.util.Map<String, Object>> references,
                                  String error) {
 
@@ -36,7 +37,8 @@ public class InstanceProbe {
     public CompletableFuture<InstanceStatus> probe(InstanceView instance) {
         if (instance.adminPort() == 0) {
             return CompletableFuture.completedFuture(new InstanceStatus(
-                    instance.instanceId(), instance.host(), 0, "", Map.of(), java.util.List.of(),
+                    instance.instanceId(), instance.host(), 0, "", Map.of(),
+                    java.util.List.of(), java.util.List.of(),
                     "admin endpoint disabled (xrpc.admin-port=0)"));
         }
         String base = "http://" + instance.host() + ":" + instance.adminPort() + "/xrpc/admin/";
@@ -45,6 +47,8 @@ public class InstanceProbe {
                     String app = info.path("application").asText("");
                     Map<String, String> states = new java.util.LinkedHashMap<>();
                     breakers.fields().forEachRemaining(e -> states.put(e.getKey(), e.getValue().asText()));
+                    java.util.List<String> exported = new java.util.ArrayList<>();
+                    info.path("exportedServices").forEach(e -> exported.add(e.asText()));
                     java.util.List<java.util.Map<String, Object>> refs = new java.util.ArrayList<>();
                     info.path("references").forEach(r -> {
                         java.util.Map<String, Object> ref = new java.util.LinkedHashMap<>();
@@ -54,9 +58,33 @@ public class InstanceProbe {
                         refs.add(ref);
                     });
                     return new InstanceStatus(instance.instanceId(), instance.host(),
-                            instance.adminPort(), app, states, refs, null);
+                            instance.adminPort(), app, states, exported, refs, null);
                 }).exceptionally(ex -> new InstanceStatus(instance.instanceId(), instance.host(),
-                instance.adminPort(), "", Map.of(), java.util.List.of(), rootMessage(ex)));
+                instance.adminPort(), "", Map.of(), java.util.List.of(), java.util.List.of(),
+                rootMessage(ex)));
+    }
+
+    /** Pull one instance's /metrics snapshot (console QPS/RT panel). */
+    public java.util.List<java.util.Map<String, Object>> metrics(InstanceView instance) {
+        if (instance.adminPort() == 0) {
+            return java.util.List.of();
+        }
+        try {
+            HttpRequest request = HttpRequest.newBuilder(URI.create(
+                            "http://" + instance.host() + ":" + instance.adminPort() + "/xrpc/admin/metrics"))
+                    .timeout(Duration.ofSeconds(3)).GET().build();
+            String body = http.send(request, HttpResponse.BodyHandlers.ofString()).body();
+            java.util.List<java.util.Map<String, Object>> rows = new java.util.ArrayList<>();
+            new com.fasterxml.jackson.databind.ObjectMapper().readTree(body).forEach(n -> {
+                java.util.Map<String, Object> row = new java.util.LinkedHashMap<>();
+                n.fields().forEachRemaining(e -> row.put(e.getKey(), e.getValue().isNumber()
+                        ? e.getValue().asDouble() : e.getValue().asText()));
+                rows.add(row);
+            });
+            return rows;
+        } catch (Exception e) {
+            return java.util.List.of();
+        }
     }
 
     /** Forward GET /methods of one instance (service-test page). */

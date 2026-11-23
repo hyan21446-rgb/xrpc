@@ -42,6 +42,26 @@ public final class AdminServer implements AutoCloseable {
         http.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         http.createContext("/xrpc/admin/info", exchange -> handle(exchange, this::info));
         http.createContext("/xrpc/admin/circuit-breakers", exchange -> handle(exchange, this::breakers));
+        http.createContext("/xrpc/admin/metrics", exchange -> {
+            if (!"GET".equals(exchange.getRequestMethod())) {
+                exchange.sendResponseHeaders(405, -1);
+                return;
+            }
+            handle(exchange, () -> {
+                ArrayNode arr = mapper.createArrayNode();
+                bootstrap.metricsSnapshot().forEach(row -> {
+                    ObjectNode node = arr.addObject();
+                    row.forEach((k, v) -> {
+                        if (v instanceof Number n) {
+                            node.put(k, n.doubleValue());
+                        } else {
+                            node.put(k, String.valueOf(v));
+                        }
+                    });
+                });
+                return arr;
+            });
+        });
         http.createContext("/xrpc/admin/methods", exchange -> {
             if (!"GET".equals(exchange.getRequestMethod())) {
                 exchange.sendResponseHeaders(405, -1);

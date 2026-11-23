@@ -20,6 +20,12 @@ import org.springframework.context.annotation.Import;
 @Import(BootEchoServiceImpl.class)
 public class ProviderApp {
 
+    /** MeterRegistry for the metrics demo (Boot only auto-configures one with actuator). */
+    @org.springframework.context.annotation.Bean
+    static io.micrometer.core.instrument.MeterRegistry meterRegistry() {
+        return new io.micrometer.core.instrument.simple.SimpleMeterRegistry();
+    }
+
     public static void main(String[] args) {
         SpringApplication.run(ProviderApp.class, args);
     }

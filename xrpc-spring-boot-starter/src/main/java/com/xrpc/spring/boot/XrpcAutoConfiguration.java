@@ -49,8 +49,28 @@ public class XrpcAutoConfiguration {
         io.micrometer.core.instrument.MeterRegistry meterRegistry = meterRegistryProvider.getIfAvailable();
         if (meterRegistry != null) {
             bootstrap.addFilter(new com.xrpc.spring.boot.filter.MetricsFilter(meterRegistry));
+            // feed the built-in admin /metrics endpoint (console QPS/RT panels)
+            bootstrap.metricsProvider(() -> micrometerSnapshot(meterRegistry));
         }
         return bootstrap;
+    }
+
+    /** Flatten xrpc.calls timers into admin-endpoint rows. */
+    private static java.util.List<java.util.Map<String, Object>> micrometerSnapshot(
+            io.micrometer.core.instrument.MeterRegistry registry) {
+        java.util.List<java.util.Map<String, Object>> out = new java.util.ArrayList<>();
+        registry.find("xrpc.calls").timers().forEach(t -> {
+            java.util.Map<String, Object> row = new java.util.LinkedHashMap<>();
+            row.put("service", t.getId().getTag("service"));
+            row.put("method", t.getId().getTag("method"));
+            row.put("side", t.getId().getTag("side"));
+            row.put("outcome", t.getId().getTag("outcome"));
+            row.put("count", t.count());
+            row.put("meanMs", t.mean(java.util.concurrent.TimeUnit.MILLISECONDS));
+            row.put("maxMs", t.max(java.util.concurrent.TimeUnit.MILLISECONDS));
+            out.add(row);
+        });
+        return out;
     }
 
     private Registry buildRegistry(XrpcProperties props) throws Exception {

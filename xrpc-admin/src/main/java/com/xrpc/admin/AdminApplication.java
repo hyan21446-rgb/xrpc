@@ -18,6 +18,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * publish to the dynamic config center (nacos only in this version).
  */
 @SpringBootApplication
+@org.springframework.scheduling.annotation.EnableScheduling
 public class AdminApplication {
 
     public static void main(String[] args) {

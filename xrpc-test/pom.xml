@@ -30,6 +30,12 @@
       <artifactId>spring-boot-starter-test</artifactId>
       <scope>test</scope>
     </dependency>
+    <!-- metrics demo: provides MeterRegistry so the starter attaches MetricsFilter
+         and the built-in admin /metrics endpoint reports QPS/RT -->
+    <dependency>
+      <groupId>io.micrometer</groupId>
+      <artifactId>micrometer-core</artifactId>
+    </dependency>
   </dependencies>
 
   <build>

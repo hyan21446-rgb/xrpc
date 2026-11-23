@@ -23,10 +23,15 @@ public class AdminController {
     private final InstanceProbe probe;
     private final RuleStore ruleStore;
 
-    public AdminController(RegistryInspector inspector, InstanceProbe probe, RuleStore ruleStore) {
+    /** Aggregated QPS/RT per service (5s counter deltas) + 5-minute trend rings. */
+    private final com.xrpc.admin.metrics.MetricsSampler metricsSampler;
+
+    public AdminController(RegistryInspector inspector, InstanceProbe probe, RuleStore ruleStore,
+                           com.xrpc.admin.metrics.MetricsSampler metricsSampler) {
         this.inspector = inspector;
         this.probe = probe;
         this.ruleStore = ruleStore;
+        this.metricsSampler = metricsSampler;
     }
 
     /** Service topology straight from the registry. */
@@ -73,6 +78,23 @@ public class AdminController {
     public String publishRule(@RequestBody RuleUpdate update) {
         ruleStore.publish(update.dataId(), update.content());
         return "{\"ok\":true}";
+    }
+
+    @GetMapping("/metrics")
+    public java.util.Map<String, Object> metrics() {
+        java.util.Map<String, Object> out = new java.util.LinkedHashMap<>();
+        java.util.List<java.util.Map<String, Object>> services = new java.util.ArrayList<>();
+        metricsSampler.latest().forEach((serviceKey, v) -> {
+            java.util.Map<String, Object> row = new java.util.LinkedHashMap<>();
+            row.put("serviceKey", serviceKey);
+            row.put("qps", Math.round(v[0] * 10) / 10.0);
+            row.put("meanMs", Math.round(v[1] * 10) / 10.0);
+            row.put("errQps", Math.round(v[2] * 10) / 10.0);
+            row.put("trend", metricsSampler.trend(serviceKey));
+            services.add(row);
+        });
+        out.put("services", services);
+        return out;
     }
 
     /** Service-test: method list of a service (from its first admin-capable instance). */

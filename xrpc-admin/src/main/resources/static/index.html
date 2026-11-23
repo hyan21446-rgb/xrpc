@@ -83,6 +83,7 @@
     <a href="#breakers" data-page="breakers">熔断状态</a>
     <a href="#rules" data-page="rules">规则管理</a>
     <a href="#test" data-page="test">服务测试</a>
+    <a href="#topology" data-page="topology">依赖拓扑</a>
   </nav>
 
   <main>
@@ -95,6 +96,12 @@
         <table id="overviewTable"><thead><tr>
           <th>serviceKey</th><th>实例数</th><th>admin 端点可达</th>
         </tr></thead><tbody><tr><td colspan="3" class="muted">加载中…</td></tr></tbody></table>
+      </section>
+      <section class="panel">
+        <h2>调用指标（provider 侧，5s 差分 QPS + 平均 RT，趋势为近 5 分钟）</h2>
+        <table id="metricsTable"><thead><tr>
+          <th>serviceKey</th><th>QPS</th><th>平均 RT</th><th>错误 QPS</th><th>QPS 趋势</th>
+        </tr></thead><tbody><tr><td colspan="5" class="muted">采样中（打点后 5-10 秒出数）…</td></tr></tbody></table>
       </section>
       <section class="panel">
         <h2>引用关系（consumer 视角，来自各实例上报）</h2>
@@ -146,6 +153,13 @@
           <button onclick="loadRule()">读取当前规则</button>
         </div>
         <div class="hint" style="margin:8px 0 0">dataId：<code id="ruleDataId">选择服务后自动生成</code></div>
+        <div id="routerForm" style="display:none">
+          <div class="hint" style="margin:0 0 6px">路由规则表单（生成后仍可在下方文本框微调，以文本框为准发布）</div>
+          <div id="routerRows"></div>
+          <div class="row"><button onclick="addRouterRow()">+ 添加规则行</button></div>
+          <div class="row"><button onclick="genRouterText()">生成到文本框</button>
+            <button onclick="parseRouterText()">从文本框解析回填</button></div>
+        </div>
         <textarea id="ruleText" placeholder="规则内容"></textarea>
         <div class="row"><button onclick="publishRule()">发布（立即热更到全部实例）</button>
           <span id="ruleMsg" class="muted"></span></div>
@@ -158,8 +172,7 @@
     </div>
 
     <!-- ============ 服务测试 ============ -->
-    <div class="page" id="page-test">
-      <p class="desc">控制台直接调用 provider 的方法验证服务实现（<b>同 JVM 本地试调</b>，绕过网络栈，
+    <div class="page" id="page-test">      <p class="desc">控制台直接调用 provider 的方法验证服务实现（<b>同 JVM 本地试调</b>，绕过网络栈，
         适合联调排查与实现验证）。参数按方法签名声明的类型解析 JSON。业务异常会原样返回消息。</p>
       <section class="panel">
         <h2>发起试调</h2>
@@ -178,6 +191,17 @@
         </div>
         <h2 style="margin-top:16px">结果</h2>
         <pre id="testResult" style="background:#f6f8fa;border:1px solid #e4e7eb;border-radius:6px;padding:10px;min-height:48px;font-size:12.5px;white-space:pre-wrap">选择服务并加载方法后执行</pre>
+      </section>
+    </div>
+
+    <!-- ============ 依赖拓扑 ============ -->
+    <div class="page" id="page-topology">
+      <p class="desc">应用级依赖关系：左列为 <b>consumer 应用</b>，右列为 <b>provider 应用</b>，
+        连线标注被引用的 serviceKey。数据来自各实例上报的导出/引用视图（开启 admin 端点的实例），
+        与注册中心拓扑交叉聚合。</p>
+      <section class="panel">
+        <h2>应用依赖图</h2>
+        <div id="topoGraph" style="overflow:auto"><div class="muted">聚合中…</div></div>
       </section>
     </div>
   </main>
@@ -306,6 +330,163 @@ async function runInvoke() {
   }
 }
 
+/* ---- metrics panel (QPS/RT + sparkline) ---- */
+async function loadMetrics() {
+  let body;
+  try { body = await (await fetch('/api/metrics')).json(); } catch { return; }
+  const rows = (body.services || []).map(s => {
+    const spark = sparkline(s.trend || [], 120, 28);
+    return `<tr><td>${esc(s.serviceKey)}</td>
+      <td>${s.qps}</td><td>${s.meanMs} ms</td>
+      <td>${s.errQps > 0 ? `<span class="err">${s.errQps}</span>` : '0'}</td>
+      <td>${spark}</td></tr>`;
+  });
+  document.querySelector('#metricsTable tbody').innerHTML =
+    rows.join('') || '<tr><td colspan="5" class="muted">暂无打点（实例需 Micrometer + admin 端点；发起几次调用后 5-10 秒出数）</td></tr>';
+}
+
+function sparkline(points, w, h) {
+  if (!points.length) return '<span class="muted">—</span>';
+  const vals = points.map(p => p[0]);
+  const max = Math.max(...vals, 0.001);
+  const step = vals.length > 1 ? w / (vals.length - 1) : w;
+  const poly = vals.map((v, i) =>
+    `${(i * step).toFixed(1)},${(h - 3 - (v / max) * (h - 6)).toFixed(1)}`).join(' ');
+  return `<svg width="${w}" height="${h}" style="vertical-align:middle">
+    <polyline points="${poly}" fill="none" stroke="#2563eb" stroke-width="1.5"/></svg>`;
+}
+
+/* ---- router rule form mode ---- */
+const ROUTER_PREFIX = 'xrpc.router.';
+
+function addRouterRow(when = {method: '', tag: '', args0: ''}, then = {field: 'host', negate: false, values: ''}) {
+  const box = document.getElementById('routerRows');
+  const div = document.createElement('div');
+  div.className = 'row';
+  div.style.cssText = 'flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center';
+  div.innerHTML = `
+    <span class="muted">when</span>
+    <input placeholder="method=echo" style="width:110px" value="${esc(when.method)}">
+    <input placeholder="tag=canary" style="width:100px" value="${esc(when.tag)}">
+    <input placeholder="args0=vip" style="width:100px" value="${esc(when.args0)}">
+    <span class="muted">=></span>
+    <select style="width:70px">
+      <option value="host" ${then.field === 'host' ? 'selected' : ''}>host</option>
+      <option value="port" ${then.field === 'port' ? 'selected' : ''}>port</option>
+    </select>
+    <select style="width:64px" class="neg">
+      <option value="keep" ${!then.negate ? 'selected' : ''}>保留</option>
+      <option value="drop" ${then.negate ? 'selected' : ''}>剔除</option>
+    </select>
+    <input placeholder="10.0.0.*,10.0.0.9" style="flex:1;min-width:140px" value="${esc(then.values)}">
+    <button class="warn" onclick="this.parentNode.remove()">删</button>`;
+  box.appendChild(div);
+}
+
+function genRouterText() {
+  const lines = [];
+  document.querySelectorAll('#routerRows .row').forEach(row => {
+    const inputs = row.querySelectorAll('input');
+    const whenParts = [];
+    if (inputs[0].value.trim()) whenParts.push('method=' + inputs[0].value.trim());
+    if (inputs[1].value.trim()) whenParts.push('tag=' + inputs[1].value.trim());
+    if (inputs[2].value.trim()) whenParts.push(inputs[2].value.trim().includes('=')
+        ? inputs[2].value.trim() : 'args0=' + inputs[2].value.trim());
+    const field = row.querySelector('select').value;
+    const negate = row.querySelector('select.neg').value === 'drop';
+    const values = inputs[3].value.trim();
+    if (!values) return;
+    lines.push(`${whenParts.join('&')} ${whenParts.length ? '=> ' : '=> '}${field}${negate ? '!=' : '='}${values}`);
+  });
+  document.getElementById('ruleText').value = lines.join('\n');
+}
+
+function parseRouterText() {
+  const text = document.getElementById('ruleText').value;
+  document.getElementById('routerRows').innerHTML = '';
+  let parsed = 0;
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const arrow = line.indexOf('=>');
+    if (arrow < 0) continue;
+    const whenPart = line.slice(0, arrow).trim();
+    const thenPart = line.slice(arrow + 2).trim();
+    const negate = thenPart.includes('!=');
+    const sep = thenPart.indexOf(negate ? '!=' : '=');
+    if (sep < 0) continue;
+    const when = {method: '', tag: '', args0: ''};
+    for (const atom of whenPart.split('&')) {
+      const eq = atom.indexOf('=');
+      if (eq <= 0) continue;
+      const k = atom.slice(0, eq).trim(), v = atom.slice(eq + 1).trim();
+      if (k === 'method') when.method = 'method=' + v;
+      else if (k === 'tag') when.tag = 'tag=' + v;
+      else if (k.startsWith('args')) when.args0 = k + '=' + v;
+    }
+    addRouterRow(when, {field: thenPart.slice(0, sep).trim(), negate,
+                        values: thenPart.slice(sep + (negate ? 2 : 1)).trim()});
+    parsed++;
+  }
+  if (!parsed) addRouterRow();
+}
+
+/* ---- application dependency topology ---- */
+function renderTopology() {
+  const providers = new Map();   // serviceKey -> Set(appName)
+  const consumers = [];          // {app, serviceKey}
+  for (const i of lastStatus) {
+    if (!i.reachable || !i.application) continue;
+    for (const key of (i.exportedServices || [])) {
+      if (!providers.has(key)) providers.set(key, new Set());
+      providers.get(key).add(i.application);
+    }
+    for (const r of (i.references || [])) {
+      consumers.push({app: i.application, serviceKey: r.serviceKey});
+    }
+  }
+  const apps = new Map();        // app -> {isProvider, isConsumer}
+  providers.forEach(set => set.forEach(a => apps.set(a, Object.assign(apps.get(a) || {}, {isProvider: true}))));
+  consumers.forEach(c => { const o = apps.get(c.app) || {}; o.isConsumer = true; apps.set(c.app, o); });
+  const edges = [];
+  for (const c of consumers) {
+    for (const pApp of (providers.get(c.serviceKey) || [])) {
+      edges.push({from: c.app, to: pApp, serviceKey: c.serviceKey});
+    }
+  }
+  const appList = [...apps.keys()].sort();
+  const H = 44, TOP = 20, W = 880;
+  const height = Math.max(appList.length, 1) * H + TOP + 10;
+  const y = app => TOP + appList.indexOf(app) * H + H / 2;
+  let svg = `<svg width="${W}" height="${height}" style="min-width:640px">`;
+  svg += `<text x="30" y="16" class="muted" font-size="11">consumer 应用</text>
+          <text x="${W - 130}" y="16" class="muted" font-size="11">provider 应用</text>`;
+  for (const a of appList) {
+    const info = apps.get(a) || {};
+    svg += `<g><rect x="20" y="${y(a) - 14}" width="180" height="28" rx="6"
+      fill="${info.isConsumer ? '#eef4ff' : '#f0f2f5'}" stroke="${info.isConsumer ? '#2563eb' : '#aab3bd'}"/>
+      <text x="30" y="${y(a) + 4}" font-size="12">${esc(a)}</text></g>`;
+    svg += `<g><rect x="${W - 200}" y="${y(a) - 14}" width="180" height="28" rx="6"
+      fill="${info.isProvider ? '#e6f4ea' : '#f0f2f5'}" stroke="${info.isProvider ? '#137333' : '#aab3bd'}"/>
+      <text x="${W - 190}" y="${y(a) + 4}" font-size="12">${esc(a)}</text></g>`;
+  }
+  edges.forEach((e) => {
+    const y1 = y(e.from), y2 = y(e.to);
+    const color = e.from === e.to ? '#b06000' : '#2563eb';
+    svg += `<path d="M 200 ${y1} C ${W / 2 - 80} ${y1}, ${W / 2 + 80} ${y2}, ${W - 200} ${y2}"
+      fill="none" stroke="${color}" stroke-width="1.4" stroke-dasharray="${e.from === e.to ? '4 3' : '0'}">
+      <title>${esc(e.serviceKey)}</title></path>`;
+    const label = e.serviceKey.split('.').slice(-2).join('.');
+    svg += `<text x="${W / 2}" y="${(y1 + y2) / 2 - 4}" font-size="10" fill="#666" text-anchor="middle">${esc(label)}</text>`;
+  });
+  if (!edges.length) {
+    svg += `<text x="${W / 2}" y="${height / 2}" font-size="12" fill="#888" text-anchor="middle">
+      暂无依赖边：需要 consumer 侧实例也开启 admin 端点并引用服务</text>`;
+  }
+  svg += '</svg>';
+  document.getElementById('topoGraph').innerHTML = svg;
+}
+
 /* mirrors XrpcConstants.ruleDataId: ':' -> '.', others illegal -> '_' */
 function normalizeKey(serviceKey) {
   return serviceKey.replace(/:/g, '.').replace(/[^\w.\-]/g, '_');
@@ -318,6 +499,11 @@ function updateRuleTarget() {
     serviceKey ? type + normalizeKey(serviceKey) : '选择服务后自动生成';
   document.getElementById('ruleText').placeholder = RULE_PLACEHOLDERS[type] || '';
   document.getElementById('ruleMsg').textContent = '';
+  const isRouter = type === ROUTER_PREFIX;
+  document.getElementById('routerForm').style.display = isRouter ? 'block' : 'none';
+  if (isRouter && !document.getElementById('routerRows').children.length) {
+    addRouterRow();
+  }
 }
 
 async function loadRule() {
@@ -392,6 +578,8 @@ function renderOverview() {
   }
   document.querySelector('#refsTable tbody').innerHTML =
     refRows.join('') || '<tr><td colspan="4" class="muted">暂无引用上报（consumer 侧引用并开启 admin 端点的实例会显示在这里）</td></tr>';
+
+  renderTopology();
 }
 
 async function drain(host, rpcPort) {
@@ -403,9 +591,9 @@ async function drain(host, rpcPort) {
   loadServices();
 }
 
-loadServices(); loadStatus();
+loadServices(); loadStatus(); loadMetrics();
 document.getElementById('ruleType').onchange = updateRuleTarget;
-setInterval(loadServices, 10000); setInterval(loadStatus, 10000);
+setInterval(loadServices, 10000); setInterval(loadStatus, 10000); setInterval(loadMetrics, 5000);
 </script>
 </body>
 </html>

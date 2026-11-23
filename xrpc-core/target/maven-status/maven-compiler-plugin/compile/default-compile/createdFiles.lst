@@ -7,6 +7,7 @@ com/xrpc/core/config/XrpcSettings.class
 com/xrpc/core/snapshot/DirectorySnapshotStore.class
 com/xrpc/core/filter/DefaultFilterChain.class
 com/xrpc/core/consumer/RemoteNodeInvoker$1.class
+com/xrpc/core/admin/MetricsProvider.class
 com/xrpc/core/admin/AdminServer.class
 com/xrpc/core/filter/RateLimitFilter$Rules.class
 com/xrpc/core/fault/CircuitBreaker$State.class

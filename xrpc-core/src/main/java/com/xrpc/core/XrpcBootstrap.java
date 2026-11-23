@@ -342,6 +342,18 @@ public final class XrpcBootstrap implements AutoCloseable {
                 .orElse(java.util.Map.of());
     }
 
+    /** Metrics bridge set by the starter when Micrometer is present. */
+    private volatile com.xrpc.core.admin.MetricsProvider metricsProvider;
+
+    public void metricsProvider(com.xrpc.core.admin.MetricsProvider provider) {
+        this.metricsProvider = provider;
+    }
+
+    public java.util.List<java.util.Map<String, Object>> metricsSnapshot() {
+        com.xrpc.core.admin.MetricsProvider provider = metricsProvider;
+        return provider == null ? java.util.List.of() : provider.snapshot();
+    }
+
     /**
      * Evict this process's services from the registry and drain in-flight
      * provider work without stopping the JVM (manual graceful-offline lever
