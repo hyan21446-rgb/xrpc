@@ -4,8 +4,10 @@ spring:
 
 xrpc:
   application: demo-provider
-  registry-type: memory      # demo 默认直连零依赖; 真环境联调切 nacos + admin-port(见 docs/接入指南.md §12)
+  registry-type: nacos       # 演示控制台: 注册到 Nacos
+  registry-address: 127.0.0.1:8848
   port: 20881                # provider RPC 监听端口
+  admin-port: 18091          # 内建 admin 端点(控制台轮询)
   timeout-millis: 1000
 
 logging:

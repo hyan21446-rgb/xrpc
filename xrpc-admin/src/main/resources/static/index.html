@@ -2,81 +2,185 @@
 <html lang="zh">
 <head>
 <meta charset="utf-8">
-<title>xrpc admin</title>
+<title>xrpc admin · 运维控制台</title>
 <style>
-  body { font-family: system-ui, sans-serif; margin: 0; background: #f5f6f8; color: #1f2328; }
-  header { background: #1f2328; color: #fff; padding: 14px 24px; font-size: 18px; }
-  header span { opacity: .6; font-size: 13px; margin-left: 12px; }
-  main { max-width: 1100px; margin: 24px auto; padding: 0 16px; display: grid; gap: 20px; }
-  section { background: #fff; border: 1px solid #e4e7eb; border-radius: 8px; padding: 16px 20px; }
-  h2 { font-size: 15px; margin: 0 0 12px; color: #444; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f5f6f8; color: #1f2328;
+         display: flex; flex-direction: column; min-width: 960px; }
+
+  header { background: #1f2328; color: #fff; padding: 12px 24px; display: flex;
+           align-items: baseline; gap: 14px; flex: none; }
+  header h1 { font-size: 17px; margin: 0; font-weight: 600; }
+  header .sub { opacity: .65; font-size: 12.5px; }
+
+  .layout { flex: 1; display: flex; min-height: 0; }
+
+  /* ---- sidebar ---- */
+  nav { width: 180px; flex: none; background: #fff; border-right: 1px solid #e4e7eb;
+        padding: 14px 0; display: flex; flex-direction: column; gap: 2px; }
+  nav a { display: block; padding: 9px 20px; font-size: 13.5px; color: #444;
+          text-decoration: none; border-left: 3px solid transparent; }
+  nav a:hover { background: #f6f8fa; }
+  nav a.active { color: #2563eb; border-left-color: #2563eb; background: #eef4ff; font-weight: 600; }
+  nav .sep { margin: 10px 20px 4px; font-size: 11px; color: #98a1ab; }
+
+  /* ---- content ---- */
+  main { flex: 1; min-width: 0; padding: 20px 24px; overflow: auto; }
+  .page { display: none; }
+  .page.active { display: block; }
+  .page .desc { font-size: 12.5px; color: #77808a; margin: 0 0 14px; line-height: 1.6; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 20px; }
+  .card { background: #fff; border: 1px solid #e4e7eb; border-radius: 8px; padding: 14px 18px; }
+  .card .num { font-size: 26px; font-weight: 700; margin-top: 2px; }
+  .card .num.blue { color: #2563eb; } .card .num.green { color: #137333; }
+  .card .num.red { color: #c5221f; } .card .num.gray { color: #666; }
+  .card .lbl { font-size: 12px; color: #77808a; }
+
+  section.panel { background: #fff; border: 1px solid #e4e7eb; border-radius: 8px;
+                  padding: 16px 20px; margin-bottom: 18px; }
+  h2 { font-size: 14.5px; margin: 0 0 12px; color: #333; }
+
   table { border-collapse: collapse; width: 100%; font-size: 13px; }
-  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid #eef0f3; }
-  th { color: #666; font-weight: 500; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid #eef0f3; }
+  th { color: #666; font-weight: 500; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+
   .pill { display: inline-block; padding: 1px 10px; border-radius: 99px; font-size: 12px; }
   .CLOSED { background: #e6f4ea; color: #137333; }
   .OPEN { background: #fce8e6; color: #c5221f; }
   .HALF_OPEN { background: #fef7e0; color: #b06000; }
   .off { background: #eef0f3; color: #666; }
   .muted { color: #888; font-size: 12px; }
+
   textarea { width: 100%; height: 150px; font-family: ui-monospace, monospace; font-size: 13px;
-             border: 1px solid #d0d7de; border-radius: 6px; padding: 8px; box-sizing: border-box; }
+             border: 1px solid #d0d7de; border-radius: 6px; padding: 8px; }
   .row { display: flex; gap: 8px; margin-top: 8px; }
-  input[type=text] { flex: 1; padding: 6px 10px; border: 1px solid #d0d7de; border-radius: 6px; font-size: 13px; }
+  input[type=text] { flex: 1; padding: 6px 10px; border: 1px solid #d0d7de;
+                     border-radius: 6px; font-size: 13px; }
   button { padding: 6px 16px; border: 0; border-radius: 6px; background: #2563eb; color: #fff;
            cursor: pointer; font-size: 13px; }
   button.warn { background: #c5221f; }
-  button:disabled { background: #aab3bd; cursor: default; }
   .ok { color: #137333; font-size: 13px; }
   .err { color: #c5221f; font-size: 13px; }
+  .hint { font-size: 12px; color: #77808a; margin-top: 8px; line-height: 1.7; }
+  .hint code { background: #f0f2f5; padding: 0 5px; border-radius: 4px; font-size: 12px; }
 </style>
 </head>
 <body>
-<header>xrpc admin<span>拓扑 · 熔断 · 规则</span></header>
-<main>
-  <section>
-    <h2>服务拓扑（注册中心实时视图）</h2>
-    <table id="services"><thead><tr>
-      <th>serviceKey</th><th>实例</th><th>admin 端口</th><th>操作</th>
-    </tr></thead><tbody><tr><td colspan="4" class="muted">加载中…</td></tr></tbody></table>
-  </section>
+<header>
+  <h1>xrpc admin</h1>
+  <span class="sub">团队 RPC 框架运维控制台 · 数据来自注册中心与各实例内建 admin 端点</span>
+</header>
 
-  <section>
-    <h2>熔断状态（逐实例轮询 admin 端点）</h2>
-    <table id="status"><thead><tr>
-      <th>实例</th><th>应用</th><th>serviceKey</th><th>状态</th>
-    </tr></thead><tbody><tr><td colspan="4" class="muted">加载中…</td></tr></tbody></table>
-  </section>
+<div class="layout">
+  <nav>
+    <div class="sep">总览</div>
+    <a href="#overview" data-page="overview">概览</a>
+    <div class="sep">运维</div>
+    <a href="#services" data-page="services">服务拓扑</a>
+    <a href="#breakers" data-page="breakers">熔断状态</a>
+    <a href="#rules" data-page="rules">规则管理</a>
+  </nav>
 
-  <section>
-    <h2>规则热更（Nacos 配置中心，group=xrpc）</h2>
-    <div class="row"><input id="dataId" type="text" placeholder="xrpc.ratelimit.com.acme.Foo.1.0.0">
-      <button onclick="loadRule()">读取</button></div>
-    <textarea id="ruleText" placeholder="规则内容，如 default=100 或 failure-rate=50 min-calls=20"></textarea>
-    <div class="row"><button onclick="publishRule()">发布（立即热更到全部实例）</button>
-      <span id="ruleMsg" class="muted"></span></div>
-  </section>
-</main>
+  <main>
+    <!-- ============ 概览 ============ -->
+    <div class="page" id="page-overview">
+      <p class="desc">所有服务与实例的实时健康概况。数据每 10 秒自动刷新。</p>
+      <div class="cards" id="cards"></div>
+      <section class="panel">
+        <h2>各服务实例数</h2>
+        <table id="overviewTable"><thead><tr>
+          <th>serviceKey</th><th>实例数</th><th>admin 端点可达</th>
+        </tr></thead><tbody><tr><td colspan="3" class="muted">加载中…</td></tr></tbody></table>
+      </section>
+    </div>
+
+    <!-- ============ 服务拓扑 ============ -->
+    <div class="page" id="page-services">
+      <p class="desc">注册中心（Nacos / ZooKeeper）里的实时服务视图。<b>admin 端口</b>来自实例注册元数据，
+        为 0 表示该实例未开启内建管理端点（<code>xrpc.admin-port</code>）。
+        <b>drain</b> = 手动优雅下线：先从注册中心剔除、再排空在途请求，进程保持存活。</p>
+      <section class="panel">
+        <h2>服务 / 实例</h2>
+        <table id="services"><thead><tr>
+          <th>serviceKey</th><th>实例</th><th>RPC 端口</th><th>admin 端口</th><th>操作</th>
+        </tr></thead><tbody><tr><td colspan="5" class="muted">加载中…</td></tr></tbody></table>
+      </section>
+    </div>
+
+    <!-- ============ 熔断状态 ============ -->
+    <div class="page" id="page-breakers">
+      <p class="desc">逐实例轮询内建 admin 端点聚合的 <b>consumer 侧熔断器</b>状态。
+        熔断器按服务创建、按规则热更（<code>xrpc.circuitbreaker.{serviceKey}</code>），
+        未配置规则或未发生调用的服务不产生条目。OPEN = 已熔断快速失败，HALF_OPEN = 探测恢复中。</p>
+      <section class="panel">
+        <h2>逐实例熔断视图</h2>
+        <table id="status"><thead><tr>
+          <th>实例</th><th>应用</th><th>serviceKey</th><th>状态</th>
+        </tr></thead><tbody><tr><td colspan="4" class="muted">加载中…</td></tr></tbody></table>
+      </section>
+    </div>
+
+    <!-- ============ 规则管理 ============ -->
+    <div class="page" id="page-rules">
+      <p class="desc">治理规则（限流 / 熔断 / 路由）发布到 Nacos 配置中心（group=<code>xrpc</code>），
+        发布后各实例监听器<b>立即热更生效</b>，无需重启。</p>
+      <section class="panel">
+        <h2>规则编辑与发布</h2>
+        <div class="row"><input id="dataId" type="text" placeholder="dataId，如 xrpc.ratelimit.com.acme.Foo.1.0.0">
+          <button onclick="loadRule()">读取</button></div>
+        <textarea id="ruleText" placeholder="规则内容，如 default=100 或 failure-rate=50 min-calls=20"></textarea>
+        <div class="row"><button onclick="publishRule()">发布（立即热更到全部实例）</button>
+          <span id="ruleMsg" class="muted"></span></div>
+        <div class="hint">
+          dataId 前缀即规则类型：<code>xrpc.ratelimit.</code> 限流（provider 侧，需开启 <code>xrpc.rate-limit-enabled</code>）·
+          <code>xrpc.circuitbreaker.</code> 熔断（consumer 侧）·
+          <code>xrpc.router.</code> 路由灰度。<br>
+          限流语法：<code>方法名=每秒配额</code>，<code>default=50</code> 兜底；
+          熔断语法：<code>failure-rate=50 min-calls=20 open-ms=10000 window-ms=20000</code>。
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
 
 <script>
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let lastServices = [], lastStatus = [];
 
+/* ---- hash routing ---- */
+function route() {
+  const page = (location.hash || '#overview').slice(1);
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const el = document.getElementById('page-' + page) || document.getElementById('page-overview');
+  el.classList.add('active');
+  document.querySelectorAll('nav a').forEach(a =>
+    a.classList.toggle('active', a.dataset.page === (el.id.slice(5))));
+}
+window.addEventListener('hashchange', route);
+route();
+
+/* ---- data ---- */
 async function loadServices() {
-  const body = await (await fetch('/api/services')).json();
+  try { lastServices = await (await fetch('/api/services')).json(); } catch { return; }
   const rows = [];
-  for (const s of body) for (const i of s.instances) {
+  for (const s of lastServices) for (const i of s.instances) {
     rows.push(`<tr><td>${esc(s.serviceKey)}</td><td>${esc(i.instanceId)}</td>
+      <td>${i.port}</td>
       <td>${i.adminPort || '<span class="muted">未开启</span>'}</td>
       <td>${i.adminPort ? `<button class="warn" onclick="drain('${esc(i.host)}', ${i.port})">drain</button>` : ''}</td></tr>`);
   }
   document.querySelector('#services tbody').innerHTML =
-    rows.join('') || '<tr><td colspan="4" class="muted">注册中心无服务</td></tr>';
+    rows.join('') || '<tr><td colspan="5" class="muted">注册中心无服务</td></tr>';
+  renderOverview();
 }
 
 async function loadStatus() {
-  const body = await (await fetch('/api/status')).json();
+  try { lastStatus = await (await fetch('/api/status')).json(); } catch { return; }
   const rows = [];
-  for (const i of body) {
+  for (const i of lastStatus) {
     if (!i.reachable) {
       rows.push(`<tr><td>${esc(i.instanceId)}</td><td class="muted" colspan="2">${esc(i.error || '不可达')}</td>
         <td><span class="pill off">n/a</span></td></tr>`);
@@ -94,6 +198,25 @@ async function loadStatus() {
   }
   document.querySelector('#status tbody').innerHTML =
     rows.join('') || '<tr><td colspan="4" class="muted">无实例</td></tr>';
+  renderOverview();
+}
+
+function renderOverview() {
+  const instanceCount = lastServices.reduce((n, s) => n + s.instances.length, 0);
+  const adminOn = lastServices.reduce((n, s) => n + s.instances.filter(i => i.adminPort).length, 0);
+  const reachable = lastStatus.filter(i => i.reachable).length;
+  const open = lastStatus.filter(i => Object.values(i.breakers).includes('OPEN')).length;
+  document.getElementById('cards').innerHTML = `
+    <div class="card"><div class="lbl">服务数</div><div class="num blue">${lastServices.length}</div></div>
+    <div class="card"><div class="lbl">实例数</div><div class="num">${instanceCount}</div></div>
+    <div class="card"><div class="lbl">开启 admin 端点</div><div class="num gray">${adminOn} / ${instanceCount}</div></div>
+    <div class="card"><div class="lbl">admin 端点可达</div><div class="num ${reachable === instanceCount && instanceCount > 0 ? 'green' : 'red'}">${reachable}</div></div>
+    <div class="card"><div class="lbl">熔断 OPEN 的服务</div><div class="num ${open ? 'red' : 'green'}">${open}</div></div>`;
+  document.querySelector('#overviewTable tbody').innerHTML = lastServices.map(s => {
+    const ok = s.instances.filter(i => i.adminPort).length;
+    return `<tr><td>${esc(s.serviceKey)}</td><td>${s.instances.length}</td>
+      <td>${ok ? `<span class="pill CLOSED">${ok} 可达</span>` : '<span class="muted">均未开启</span>'}</td></tr>`;
+  }).join('') || '<tr><td colspan="3" class="muted">注册中心无服务</td></tr>';
 }
 
 async function drain(host, rpcPort) {
