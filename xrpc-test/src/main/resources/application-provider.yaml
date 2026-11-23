@@ -4,7 +4,7 @@ spring:
 
 xrpc:
   application: demo-provider
-  registry-type: memory      # demo 用直连, 无需 Nacos; 真实拓扑切 nacos + 去掉 consumer 的 url
+  registry-type: memory      # demo 默认直连零依赖; 真环境联调切 nacos + admin-port(见 docs/接入指南.md §12)
   port: 20881                # provider RPC 监听端口
   timeout-millis: 1000
 

@@ -38,7 +38,7 @@ public final class AdminServer implements AutoCloseable {
 
     public AdminServer(XrpcBootstrap bootstrap, int port) throws IOException {
         this.bootstrap = bootstrap;
-        this.http = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
+        this.http = HttpServer.create(new InetSocketAddress(port), 0);
         http.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         http.createContext("/xrpc/admin/info", exchange -> handle(exchange, this::info));
         http.createContext("/xrpc/admin/circuit-breakers", exchange -> handle(exchange, this::breakers));
@@ -50,7 +50,9 @@ public final class AdminServer implements AutoCloseable {
             }
         });
         http.start();
-        log.info("xrpc admin endpoint on 127.0.0.1:{} (loopback only)", http.getAddress().getPort());
+        // all interfaces on purpose: the xrpc-admin console polls from other
+        // hosts. Treat this port as internal-network-only.
+        log.info("xrpc admin endpoint on port {} (internal network only)", http.getAddress().getPort());
     }
 
     public int port() {

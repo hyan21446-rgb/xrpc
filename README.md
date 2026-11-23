@@ -83,8 +83,9 @@ xrpc-registry/         # 注册中心家族（Registry SPI 实现可插拔）
   xrpc-registry-zookeeper # ZooKeeper（临时节点，会话断开自动剔除）
 xrpc-cluster           # LB、容错、路由链
 xrpc-core              # 组装：XrpcBootstrap、代理、Filter 链、治理组件
-xrpc-spring-boot-starter # 唯一依赖 Spring 的模块（Boot 3.x）
-xrpc-test              # 集成测试与 demo 进程
+xrpc-spring-boot-starter # 唯一依赖 Spring 的库模块（Boot 3.x）
+xrpc-admin               # 独立运维控制台（拓扑/熔断聚合 + 规则热更 UI）
+xrpc-test                # starter 集成测试 + demo 进程
 ```
 
 依赖方向单向：`starter → core → cluster/remoting/registry → api/common`。

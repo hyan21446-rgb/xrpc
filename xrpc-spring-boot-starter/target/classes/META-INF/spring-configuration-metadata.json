@@ -8,6 +8,13 @@
   ],
   "properties": [
     {
+      "name": "xrpc.admin-port",
+      "type": "java.lang.Integer",
+      "description": "Built-in admin endpoint port (loopback only; xrpc-admin console polls it). 0 = off.",
+      "sourceType": "com.xrpc.spring.boot.XrpcProperties",
+      "defaultValue": 0
+    },
+    {
       "name": "xrpc.application",
       "type": "java.lang.String",
       "sourceType": "com.xrpc.spring.boot.XrpcProperties",

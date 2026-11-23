@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>xrpc admin</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f5f6f8; color: #1f2328; }
+  header { background: #1f2328; color: #fff; padding: 14px 24px; font-size: 18px; }
+  header span { opacity: .6; font-size: 13px; margin-left: 12px; }
+  main { max-width: 1100px; margin: 24px auto; padding: 0 16px; display: grid; gap: 20px; }
+  section { background: #fff; border: 1px solid #e4e7eb; border-radius: 8px; padding: 16px 20px; }
+  h2 { font-size: 15px; margin: 0 0 12px; color: #444; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid #eef0f3; }
+  th { color: #666; font-weight: 500; }
+  .pill { display: inline-block; padding: 1px 10px; border-radius: 99px; font-size: 12px; }
+  .CLOSED { background: #e6f4ea; color: #137333; }
+  .OPEN { background: #fce8e6; color: #c5221f; }
+  .HALF_OPEN { background: #fef7e0; color: #b06000; }
+  .off { background: #eef0f3; color: #666; }
+  .muted { color: #888; font-size: 12px; }
+  textarea { width: 100%; height: 150px; font-family: ui-monospace, monospace; font-size: 13px;
+             border: 1px solid #d0d7de; border-radius: 6px; padding: 8px; box-sizing: border-box; }
+  .row { display: flex; gap: 8px; margin-top: 8px; }
+  input[type=text] { flex: 1; padding: 6px 10px; border: 1px solid #d0d7de; border-radius: 6px; font-size: 13px; }
+  button { padding: 6px 16px; border: 0; border-radius: 6px; background: #2563eb; color: #fff;
+           cursor: pointer; font-size: 13px; }
+  button.warn { background: #c5221f; }
+  button:disabled { background: #aab3bd; cursor: default; }
+  .ok { color: #137333; font-size: 13px; }
+  .err { color: #c5221f; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>xrpc admin<span>拓扑 · 熔断 · 规则</span></header>
+<main>
+  <section>
+    <h2>服务拓扑（注册中心实时视图）</h2>
+    <table id="services"><thead><tr>
+      <th>serviceKey</th><th>实例</th><th>admin 端口</th><th>操作</th>
+    </tr></thead><tbody><tr><td colspan="4" class="muted">加载中…</td></tr></tbody></table>
+  </section>
+
+  <section>
+    <h2>熔断状态（逐实例轮询 admin 端点）</h2>
+    <table id="status"><thead><tr>
+      <th>实例</th><th>应用</th><th>serviceKey</th><th>状态</th>
+    </tr></thead><tbody><tr><td colspan="4" class="muted">加载中…</td></tr></tbody></table>
+  </section>
+
+  <section>
+    <h2>规则热更（Nacos 配置中心，group=xrpc）</h2>
+    <div class="row"><input id="dataId" type="text" placeholder="xrpc.ratelimit.com.acme.Foo.1.0.0">
+      <button onclick="loadRule()">读取</button></div>
+    <textarea id="ruleText" placeholder="规则内容，如 default=100 或 failure-rate=50 min-calls=20"></textarea>
+    <div class="row"><button onclick="publishRule()">发布（立即热更到全部实例）</button>
+      <span id="ruleMsg" class="muted"></span></div>
+  </section>
+</main>
+
+<script>
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+async function loadServices() {
+  const body = await (await fetch('/api/services')).json();
+  const rows = [];
+  for (const s of body) for (const i of s.instances) {
+    rows.push(`<tr><td>${esc(s.serviceKey)}</td><td>${esc(i.instanceId)}</td>
+      <td>${i.adminPort || '<span class="muted">未开启</span>'}</td>
+      <td>${i.adminPort ? `<button class="warn" onclick="drain('${esc(i.host)}', ${i.port})">drain</button>` : ''}</td></tr>`);
+  }
+  document.querySelector('#services tbody').innerHTML =
+    rows.join('') || '<tr><td colspan="4" class="muted">注册中心无服务</td></tr>';
+}
+
+async function loadStatus() {
+  const body = await (await fetch('/api/status')).json();
+  const rows = [];
+  for (const i of body) {
+    if (!i.reachable) {
+      rows.push(`<tr><td>${esc(i.instanceId)}</td><td class="muted" colspan="2">${esc(i.error || '不可达')}</td>
+        <td><span class="pill off">n/a</span></td></tr>`);
+      continue;
+    }
+    if (Object.keys(i.breakers).length === 0) {
+      rows.push(`<tr><td>${esc(i.instanceId)}</td><td>${esc(i.application)}</td>
+        <td class="muted">（无熔断器或未触发）</td><td><span class="pill CLOSED">CLOSED</span></td></tr>`);
+      continue;
+    }
+    for (const [key, state] of Object.entries(i.breakers)) {
+      rows.push(`<tr><td>${esc(i.instanceId)}</td><td>${esc(i.application)}</td>
+        <td>${esc(key)}</td><td><span class="pill ${state}">${state}</span></td></tr>`);
+    }
+  }
+  document.querySelector('#status tbody').innerHTML =
+    rows.join('') || '<tr><td colspan="4" class="muted">无实例</td></tr>';
+}
+
+async function drain(host, rpcPort) {
+  if (!confirm(`确认将 ${host}:${rpcPort} 从注册中心剔除并排空在途请求？`)) return;
+  const r = await (await fetch('/api/drain', {method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({host, rpcPort})})).json();
+  alert(JSON.stringify(r));
+  loadServices();
+}
+
+async function loadRule() {
+  const dataId = document.getElementById('dataId').value.trim();
+  if (!dataId) return;
+  document.getElementById('ruleText').value = await (await
+    fetch('/api/rule?dataId=' + encodeURIComponent(dataId))).text();
+  document.getElementById('ruleMsg').textContent = '';
+}
+
+async function publishRule() {
+  const dataId = document.getElementById('dataId').value.trim();
+  const content = document.getElementById('ruleText').value;
+  if (!dataId) return;
+  const resp = await fetch('/api/rule', {method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({dataId, content})});
+  const msg = document.getElementById('ruleMsg');
+  msg.className = resp.ok ? 'ok' : 'err';
+  msg.textContent = resp.ok ? '已发布，实例侧监听器将热更生效' : '发布失败：' + await resp.text();
+}
+
+loadServices(); loadStatus();
+setInterval(loadServices, 10000); setInterval(loadStatus, 10000);
+</script>
+</body>
+</html>

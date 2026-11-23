@@ -1,0 +1,14 @@
+server:
+  port: 18080
+
+xrpc:
+  # which registry the services use (nacos or zookeeper)
+  registry-type: nacos
+  registry-address: 127.0.0.1:8848
+  # rule publish target (nacos config center; must match the services' dynamic config)
+  rule-address: 127.0.0.1:8848
+
+spring:
+  mvc:
+    async:
+      request-timeout: 15000
