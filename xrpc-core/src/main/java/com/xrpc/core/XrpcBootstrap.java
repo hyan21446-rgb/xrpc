@@ -10,6 +10,7 @@ import com.xrpc.cluster.router.RouterChain;
 import com.xrpc.cluster.router.TagRouter;
 import com.xrpc.core.config.ReferenceConfig;
 import com.xrpc.core.config.XrpcSettings;
+import com.xrpc.core.filter.CircuitBreakerFilter;
 import com.xrpc.core.consumer.InvokerInvocationHandler;
 import com.xrpc.core.consumer.RemoteNodeInvoker;
 import com.xrpc.core.consumer.ServiceDirectory;
@@ -61,12 +62,16 @@ public final class XrpcBootstrap implements AutoCloseable {
     }
 
     public static XrpcBootstrap start(XrpcSettings settings, Registry registry) {
-        return new XrpcBootstrap(settings, registry, null);
+        return start(settings, registry, null);
     }
 
     public static XrpcBootstrap start(XrpcSettings settings, Registry registry,
                                       com.xrpc.api.extension.DynamicConfig dynamicConfig) {
-        return new XrpcBootstrap(settings, registry, dynamicConfig);
+        XrpcBootstrap bootstrap = new XrpcBootstrap(settings, registry, dynamicConfig);
+        if (settings.adminPort() > 0) {
+            bootstrap.startAdmin();
+        }
+        return bootstrap;
     }
 
     /** Convenience for JVM-local mode (tests, demos): in-memory registry + defaults. */
@@ -109,6 +114,11 @@ public final class XrpcBootstrap implements AutoCloseable {
         ensureServerStarted();
         try {
             ServiceInstance instance = ServiceInstance.of(localHost(), server.port());
+            if (adminServer != null) {
+                instance = new ServiceInstance(instance.instanceId(), instance.host(),
+                        instance.port(), java.util.Map.of("adminPort",
+                                String.valueOf(adminServer.port())));
+            }
             String serviceKey = com.xrpc.common.ServiceKey.build(group, interfaceClass.getName(), version);
             registry.register(serviceKey, instance);
             exported.add(new ExportedService(serviceKey, instance));
@@ -226,22 +236,89 @@ public final class XrpcBootstrap implements AutoCloseable {
         return interfaces[0];
     }
 
-    @Override
-    public synchronized void close() throws Exception {
-        // graceful shutdown: 1) stop traffic at the source (registry eviction first)
+    // ------------------------------------------------------------------
+    // Admin view surface (consumed by the built-in AdminServer endpoint)
+    // ------------------------------------------------------------------
+
+    /** Admin view of one consumer reference. */
+    public record ReferenceView(String serviceKey, int instanceCount, boolean restoredFromSnapshot) {
+    }
+
+    private volatile com.xrpc.core.admin.AdminServer adminServer;
+
+    private void startAdmin() {
+        try {
+            adminServer = new com.xrpc.core.admin.AdminServer(this, settings.adminPort());
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("admin endpoint start failed on port " + settings.adminPort(), e);
+        }
+    }
+
+    public String applicationName() {
+        return settings.application();
+    }
+
+    /** Actual admin endpoint port, or 0 when the endpoint is disabled. */
+    public int adminPort() {
+        return adminServer == null ? 0 : adminServer.port();
+    }
+
+    public int rpcPort() {
+        return server == null ? -1 : server.port();
+    }
+
+    public List<String> exportedServiceKeys() {
+        return exported.stream().map(ExportedService::serviceKey).toList();
+    }
+
+    public List<ReferenceView> referenceViews() {
+        return directories.stream()
+                .map(d -> new ReferenceView(d.serviceKey(), d.instances().size(), d.restoredFromSnapshot()))
+                .toList();
+    }
+
+    public java.util.Map<String, String> circuitBreakerStates() {
+        return filters.stream()
+                .filter(f -> f instanceof CircuitBreakerFilter)
+                .map(f -> (CircuitBreakerFilter) f)
+                .findFirst()
+                .map(CircuitBreakerFilter::breakerStates)
+                .orElse(java.util.Map.of());
+    }
+
+    /**
+     * Evict this process's services from the registry and drain in-flight
+     * provider work without stopping the JVM (manual graceful-offline lever
+     * for ops; the shutdown hook runs the same sequence on SIGTERM).
+     *
+     * @return true when all in-flight requests finished within 30s
+     */
+    public boolean drain() {
         for (ExportedService service : exported) {
             try {
                 registry.unregister(service.serviceKey(), service.instance());
             } catch (Exception ignored) {
-                // best effort during shutdown
+                // best effort during drain
             }
         }
-        // 2) drain in-flight provider work before closing the server
         if (providerHandler != null) {
-            boolean drained = providerHandler.awaitIdle(30_000);
-            if (!drained) {
-                log.warn("shutdown proceeding with {} requests still in flight", providerHandler.inflight());
+            try {
+                return providerHandler.awaitIdle(30_000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return false;
             }
+        }
+        return true;
+    }
+
+    @Override
+    public synchronized void close() throws Exception {
+        // graceful shutdown: 1) stop traffic at the source (registry eviction first)
+        // 2) drain in-flight provider work before closing the server
+        boolean drained = drain();
+        if (!drained && providerHandler != null) {
+            log.warn("shutdown proceeding with {} requests still in flight", providerHandler.inflight());
         }
         for (ServiceDirectory directory : directories) {
             directory.close();
@@ -257,6 +334,9 @@ public final class XrpcBootstrap implements AutoCloseable {
         }
         client.close();
         registry.close();
+        if (adminServer != null) {
+            adminServer.close();
+        }
         log.info("xrpc bootstrap closed");
     }
 

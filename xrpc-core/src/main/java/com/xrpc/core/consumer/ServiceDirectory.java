@@ -59,6 +59,11 @@ public final class ServiceDirectory implements Registry.NotifyListener {
         return direct != null ? direct : instances;
     }
 
+    /** Subscribed service key (null for direct-URL references). */
+    public String serviceKey() {
+        return serviceKey;
+    }
+
     /** True when the current list came from the local snapshot (registry unavailable). */
     public boolean restoredFromSnapshot() {
         return restoredFromSnapshot;

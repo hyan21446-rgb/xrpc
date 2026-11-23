@@ -1,4 +1,5 @@
 /Users/hongzhi/workspace/xrpc/xrpc-core/src/main/java/com/xrpc/core/XrpcBootstrap.java
+/Users/hongzhi/workspace/xrpc/xrpc-core/src/main/java/com/xrpc/core/admin/AdminServer.java
 /Users/hongzhi/workspace/xrpc/xrpc-core/src/main/java/com/xrpc/core/config/ReferenceConfig.java
 /Users/hongzhi/workspace/xrpc/xrpc-core/src/main/java/com/xrpc/core/config/XrpcSettings.java
 /Users/hongzhi/workspace/xrpc/xrpc-core/src/main/java/com/xrpc/core/consumer/InvokerInvocationHandler.java

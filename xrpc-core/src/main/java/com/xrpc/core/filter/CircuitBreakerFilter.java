@@ -33,6 +33,14 @@ public final class CircuitBreakerFilter implements Filter {
         this.config = config;
     }
 
+    /** Admin view: serviceKey -> breaker state (CLOSED/OPEN/HALF_OPEN). */
+    public java.util.Map<String, String> breakerStates() {
+        java.util.Map<String, String> out = new java.util.LinkedHashMap<>();
+        breakers.forEach((serviceKey, holder) ->
+                out.put(serviceKey, holder.breaker.state().name()));
+        return out;
+    }
+
     @Override
     public FilterScope scope() {
         return FilterScope.CONSUMER;

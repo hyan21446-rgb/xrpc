@@ -16,6 +16,7 @@ public final class XrpcSettings {
     private final String defaultLoadBalance;
     private final String serialization;
     private final boolean traceEnabled;
+    private final int adminPort;
 
     private XrpcSettings(Builder b) {
         this.application = b.application;
@@ -26,6 +27,7 @@ public final class XrpcSettings {
         this.defaultLoadBalance = b.defaultLoadBalance;
         this.serialization = b.serialization;
         this.traceEnabled = b.traceEnabled;
+        this.adminPort = b.adminPort;
     }
 
     public static Builder builder() {
@@ -64,6 +66,11 @@ public final class XrpcSettings {
         return traceEnabled;
     }
 
+    /** Built-in admin endpoint port (loopback only); 0 = disabled. */
+    public int adminPort() {
+        return adminPort;
+    }
+
     public static final class Builder {
 
         private String application = "default";
@@ -74,6 +81,7 @@ public final class XrpcSettings {
         private String defaultLoadBalance = "";
         private String serialization = "hessian";
         private boolean traceEnabled = true;
+        private int adminPort = 0;
 
         public Builder application(String application) {
             this.application = application;
@@ -112,6 +120,11 @@ public final class XrpcSettings {
 
         public Builder traceEnabled(boolean traceEnabled) {
             this.traceEnabled = traceEnabled;
+            return this;
+        }
+
+        public Builder adminPort(int adminPort) {
+            this.adminPort = adminPort;
             return this;
         }
 

@@ -24,6 +24,8 @@ public class XrpcProperties {
 
     /** Trace propagation (traceId stamping + MDC). */
     private boolean traceEnabled = true;
+    /** Built-in admin endpoint port (loopback only; xrpc-admin console polls it). 0 = off. */
+    private int adminPort = 0;
 
     /** Provider rate limiting via dynamic config rules. */
     private boolean rateLimitEnabled = false;
@@ -88,6 +90,14 @@ public class XrpcProperties {
 
     public void setTraceEnabled(boolean traceEnabled) {
         this.traceEnabled = traceEnabled;
+    }
+
+    public int getAdminPort() {
+        return adminPort;
+    }
+
+    public void setAdminPort(int adminPort) {
+        this.adminPort = adminPort;
     }
 
     public boolean isRateLimitEnabled() {

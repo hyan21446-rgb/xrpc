@@ -7,6 +7,7 @@ com/xrpc/core/config/XrpcSettings.class
 com/xrpc/core/snapshot/DirectorySnapshotStore.class
 com/xrpc/core/filter/DefaultFilterChain.class
 com/xrpc/core/consumer/RemoteNodeInvoker$1.class
+com/xrpc/core/admin/AdminServer.class
 com/xrpc/core/filter/RateLimitFilter$Rules.class
 com/xrpc/core/fault/CircuitBreaker$State.class
 com/xrpc/core/server/ServiceRepository$MethodEntry.class
@@ -19,6 +20,7 @@ com/xrpc/core/invocation/ProviderInvocation.class
 com/xrpc/core/consumer/InvokerInvocationHandler.class
 com/xrpc/core/fault/RejectionException.class
 com/xrpc/core/filter/RateLimitFilter.class
+com/xrpc/core/XrpcBootstrap$ReferenceView.class
 com/xrpc/core/server/ServiceRepository.class
 com/xrpc/core/filter/DefaultFilterChain$Terminal.class
 com/xrpc/core/filter/TokenAuthFilter.class

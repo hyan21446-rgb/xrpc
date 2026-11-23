@@ -37,6 +37,11 @@
       <groupId>com.xrpc</groupId>
       <artifactId>xrpc-serde-hessian</artifactId>
     </dependency>
+    <!-- admin endpoint JSON output only (BOM-managed version) -->
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+    </dependency>
     <dependency>
       <groupId>com.xrpc</groupId>
       <artifactId>xrpc-serde-json</artifactId>
