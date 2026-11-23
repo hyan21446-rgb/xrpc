@@ -172,7 +172,8 @@ public final class XrpcBootstrap implements AutoCloseable {
         RouterChain chain = new RouterChain();
         chain.addRouter(new TagRouter());
         if (dynamicConfig != null) {
-            String dataId = com.xrpc.api.XrpcConstants.ROUTER_DATA_ID_PREFIX + serviceKey;
+            String dataId = com.xrpc.api.XrpcConstants.ruleDataId(
+                    com.xrpc.api.XrpcConstants.ROUTER_DATA_ID_PREFIX, serviceKey);
             String group = com.xrpc.api.XrpcConstants.CONFIG_GROUP;
             try {
                 String initial = dynamicConfig.get(dataId, group, 3000);

@@ -71,7 +71,7 @@ public final class CircuitBreakerFilter implements Filter {
             return null;
         }
         try {
-            return config.get("xrpc.circuitbreaker." + serviceKey, "xrpc", 0);
+            return config.get(com.xrpc.api.XrpcConstants.ruleDataId("xrpc.circuitbreaker.", serviceKey), "xrpc", 0);
         } catch (Exception e) {
             return null;
         }

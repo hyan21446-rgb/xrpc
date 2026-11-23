@@ -66,7 +66,8 @@ class RouterAndMethodConfigTest {
             // hot publish: keep only provider B's port (host is shared across same-JVM providers)
             int portA = portOf(providerA);
             int portB = portOf(providerB);
-            config.publish("xrpc.router." + RoutingService.class.getName() + ":1.0.0",
+            config.publish(com.xrpc.api.XrpcConstants.ruleDataId("xrpc.router.",
+                    RoutingService.class.getName() + ":1.0.0"),
                     XrpcConstants.CONFIG_GROUP, "=> port=" + portB);
 
             String after = ref.who();

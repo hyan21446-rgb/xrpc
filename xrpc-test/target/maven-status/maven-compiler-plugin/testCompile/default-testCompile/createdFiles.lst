@@ -1,10 +1,13 @@
 com/xrpc/test/starter/StarterAnnotationFlowTest$GreeterService.class
+com/xrpc/test/starter/RealRegistrySmokeTest.class
+com/xrpc/test/starter/StarterMetricsTest$MetricsBeans.class
+com/xrpc/test/starter/RealRegistrySmokeTest$SmokeServiceImpl.class
+com/xrpc/test/starter/StarterMetricsTest$MetricsClient.class
+com/xrpc/test/starter/StarterAnnotationFlowTest$GreeterServiceImpl.class
+com/xrpc/test/starter/RealRegistrySmokeTest$SmokeService.class
 com/xrpc/test/starter/StarterMetricsTest$MetricsServiceImpl.class
 com/xrpc/test/starter/StarterTestConfig.class
-com/xrpc/test/starter/StarterMetricsTest$MetricsBeans.class
 com/xrpc/test/starter/StarterMetricsTest$MetricsService.class
 com/xrpc/test/starter/StarterAnnotationFlowTest$GreeterClient.class
-com/xrpc/test/starter/StarterMetricsTest$MetricsClient.class
 com/xrpc/test/starter/StarterMetricsTest.class
 com/xrpc/test/starter/StarterAnnotationFlowTest.class
-com/xrpc/test/starter/StarterAnnotationFlowTest$GreeterServiceImpl.class

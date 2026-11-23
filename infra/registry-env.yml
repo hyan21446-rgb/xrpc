@@ -1,0 +1,19 @@
+# Local test environments for real-registry smoke tests:
+#   docker compose -f infra/registry-env.yml up -d
+#   mvn -pl xrpc-test test -Dtest=RealRegistrySmokeTest
+# Tests self-disable (via port probes) when these are not running.
+services:
+  zookeeper:
+    image: zookeeper:3.9
+    container_name: xrpc-zk
+    ports:
+      - "2181:2181"
+
+  nacos:
+    image: nacos/nacos-server:v2.4.3
+    container_name: xrpc-nacos
+    environment:
+      MODE: standalone
+    ports:
+      - "8848:8848"   # http/console
+      - "9848:9848"   # gRPC (nacos-client 2.x requires this)

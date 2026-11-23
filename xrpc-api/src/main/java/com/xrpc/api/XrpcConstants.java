@@ -25,6 +25,16 @@ public final class XrpcConstants {
     /** dataId pattern prefix for per-service router rules. */
     public static final String ROUTER_DATA_ID_PREFIX = "xrpc.router.";
 
+    /**
+     * Rule dataId for a serviceKey, sanitized for config-center naming rules
+     * (nacos allows only {@code [\w.\-]}): {@code :} becomes {@code .},
+     * anything else illegal becomes {@code _}. Example:
+     * {@code xrpc.ratelimit.com.acme.Foo.1.0.0}.
+     */
+    public static String ruleDataId(String prefix, String serviceKey) {
+        return prefix + serviceKey.replace(':', '.').replaceAll("[^\\w.\\-]", "_");
+    }
+
     private XrpcConstants() {
     }
 }

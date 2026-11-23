@@ -73,7 +73,7 @@ public final class RateLimitFilter implements Filter {
     }
 
     static String dataId(String serviceKey) {
-        return "xrpc.ratelimit." + serviceKey;
+        return com.xrpc.api.XrpcConstants.ruleDataId("xrpc.ratelimit.", serviceKey);
     }
 
     static final class Rules {

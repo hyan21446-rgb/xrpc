@@ -100,7 +100,8 @@ class GovernanceFilterTest {
             }
 
             // hot publish a tiny budget for this method only
-            config.publish("xrpc.ratelimit." + SERVICE_KEY, "xrpc", "ping=3");
+            config.publish(com.xrpc.api.XrpcConstants.ruleDataId("xrpc.ratelimit.", SERVICE_KEY),
+                    "xrpc", "ping=3");
 
             int ok = 0;
             int limited = 0;
@@ -130,7 +131,7 @@ class GovernanceFilterTest {
             GovService ref = consumer.refer(GovService.class,
                     ReferenceConfig.create().url("127.0.0.1:1").cluster("failfast").retries(0));
 
-            config.publish("xrpc.circuitbreaker." + SERVICE_KEY, "xrpc",
+            config.publish(com.xrpc.api.XrpcConstants.ruleDataId("xrpc.circuitbreaker.", SERVICE_KEY), "xrpc",
                     "failure-rate=50 min-calls=4 open-ms=600 window-ms=10000");
 
             // failures accumulate below the breaker: still ordinary network errors
