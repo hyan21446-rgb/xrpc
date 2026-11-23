@@ -1,0 +1,3 @@
+com/xrpc/test/demo/DemoProvider.class
+com/xrpc/test/demo/DemoConsumer.class
+com/xrpc/test/demo/EchoService.class

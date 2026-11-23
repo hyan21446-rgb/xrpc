@@ -1,0 +1,6 @@
+13:26:42.670 [main] INFO com.xrpc.remoting.server.XrpcServer -- xrpc server started on port 20880
+13:26:42.682 [main] INFO com.xrpc.core.XrpcBootstrap -- exported com.xrpc.test.demo.EchoService as :1.0.0@20880
+[PROVIDER-READY] port=20880 pid=45428
+13:27:09.664 [Thread-0] INFO com.xrpc.remoting.server.XrpcServer -- xrpc server on port 20880 closed
+13:27:09.666 [Thread-0] INFO com.xrpc.remoting.client.XrpcClient -- xrpc client closed
+13:27:09.666 [Thread-0] INFO com.xrpc.core.XrpcBootstrap -- xrpc bootstrap closed
