@@ -1,0 +1,99 @@
+# xrpc
+
+团队内部通用 Java RPC 框架。架构立场：**权威内核 + 七个 SPI 开口**——协议、调用管线、连接池、线程模型为稳定内核（出了问题框架全责）；序列化、负载均衡、注册中心、Filter、容错、路由、动态配置七个点开放扩展。
+
+完整设计见 [docs/superpowers/specs/2026-11-23-xrpc-design.md](docs/superpowers/specs/2026-11-23-xrpc-design.md)，接入指南见 [docs/接入指南.md](docs/接入指南.md)。
+
+## 特性
+
+- **协议**：18 字节定长头（`0xC0DE`）+ 变长 body，`LengthFieldBasedFrameDecoder` 粘拆包，双向心跳保活
+- **线程模型**：Netty IO 线程与业务隔离，provider 每请求一个虚拟线程（Java 21）
+- **注册发现**：Nacos（注册 + 动态配置二合一）/ 内存实现（本地模式与测试）
+- **容错**：failover / failfast / failsafe / forking（并行最快者胜）
+- **负载均衡**：random / roundrobin / weighted-roundrobin（平滑加权）/ weighted-random / leastactive / consistenthash
+- **路由**：条件路由（`when => then`，host/port 白黑名单）+ 标签路由（灰度发布，无匹配回退不黑洞）
+- **治理**：traceId 透传（MDC 日志关联）、滑动窗口限流（热更新）、半开熔断（热配置）、Token 鉴权
+- **韧性**：注册中心故障时本地快照降级、优雅上下线（注销 → 排空 inflight → 关服）
+- **可观测**：Micrometer 指标（`xrpc.calls`，service/method/side/outcome 标签）
+- **配置优先级**：方法级（`@XrpcMethod`）> 接口级（`@XrpcReference`）> 应用级（settings/properties）
+
+## 重试语义（对账/清算类业务必读）
+
+| 异常 | 语义 | 默认重试 |
+|------|------|---------|
+| `XrpcBizException` | 业务逻辑抛出 | 否 |
+| `XrpcFrameworkException` | 序列化/无服务/鉴权/限流/熔断 | 否 |
+| `XrpcNetworkException` | 连接拒绝/RST，**确定未执行** | **是**（Failover 换节点） |
+| `XrpcTimeoutException` | **结果不确定**（可能已执行） | 否，除非方法标注 `@XrpcIdempotent` |
+
+**超时 ≠ 失败**：超时后结果未知，框架默认不重试；幂等方法用 `@XrpcIdempotent` 显式放行重试。
+
+## 快速开始
+
+```xml
+<dependency>
+    <groupId>com.xrpc</groupId>
+    <artifactId>xrpc-spring-boot-starter</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+</dependency>
+```
+
+```yaml
+xrpc:
+  application: order-service
+  registry-type: nacos          # memory | nacos
+  registry-address: 127.0.0.1:8848
+  port: 20880
+```
+
+```java
+// provider
+@XrpcService(version = "1.0.0")
+public class OrderServiceImpl implements OrderService { ... }
+
+// consumer
+@Component
+public class OrderClient {
+    @XrpcReference(timeout = 500, retries = 2)
+    private OrderService orderService;
+}
+```
+
+Spring-free 场景（纯 Java）：
+
+```java
+try (XrpcBootstrap boot = XrpcBootstrap.start(settings, new NacosRegistry("127.0.0.1:8848"))) {
+    boot.export(OrderService.class, new OrderServiceImpl(), "", "1.0.0");
+    OrderService ref = boot.refer(OrderService.class, ReferenceConfig.create());
+}
+```
+
+## 模块结构
+
+```
+xrpc-api               # 兼容承诺层：注解、7 个扩展点、异常体系、RpcContext、ExtensionLoader
+xrpc-common            # 协议消息模型（内部）
+xrpc-remoting          # Netty：编解码、心跳、连接池、请求-响应关联
+xrpc-serde-hessian     # Hessian2 序列化（serde id=1）
+xrpc-registry          # Registry SPI + 内存实现
+xrpc-registry-nacos    # Nacos 注册 + Nacos 动态配置
+xrpc-cluster           # LB、容错、路由链
+xrpc-core              # 组装：XrpcBootstrap、代理、Filter 链、治理组件
+xrpc-spring-boot-starter # 唯一依赖 Spring 的模块（Boot 3.x）
+xrpc-test              # 集成测试与 demo 进程
+```
+
+依赖方向单向：`starter → core → cluster/remoting/registry → api/common`。
+
+## 测试与验收
+
+```bash
+mvn install                     # 40 项测试全量回归
+./scripts/m1-failover.sh 40     # kill -9 故障验收（双进程）
+```
+
+验收基线：kill -9 provider 后 consumer 观察到 `XrpcNetworkException`（分类正确），provider 重启后自动恢复调用，consumer 无需重启。
+
+## 兼容承诺
+
+`xrpc-api` 全部公开类型 + 七个 SPI 接口（`Serialization` / `LoadBalance` / `Registry` / `Filter` / `ClusterInvoker` / `Router` / `DynamicConfig`）。其余为内核内部实现，不承诺兼容。

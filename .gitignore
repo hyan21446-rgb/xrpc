@@ -1,0 +1,16 @@
+target/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# local address snapshots (runtime artifacts)
+.xrpc/
+*.snapshot
+
+logs/
+*.log
