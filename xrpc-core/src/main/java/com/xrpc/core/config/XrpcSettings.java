@@ -17,6 +17,8 @@ public final class XrpcSettings {
     private final String serialization;
     private final boolean traceEnabled;
     private final int adminPort;
+    private final String tags;
+    private final int weight;
 
     private XrpcSettings(Builder b) {
         this.application = b.application;
@@ -28,6 +30,8 @@ public final class XrpcSettings {
         this.serialization = b.serialization;
         this.traceEnabled = b.traceEnabled;
         this.adminPort = b.adminPort;
+        this.tags = b.tags;
+        this.weight = b.weight;
     }
 
     public static Builder builder() {
@@ -71,6 +75,16 @@ public final class XrpcSettings {
         return adminPort;
     }
 
+    /** Instance tags for gray release, comma-separated (e.g. "gray,canary"); empty = none. */
+    public String tags() {
+        return tags;
+    }
+
+    /** Instance weight for weighted-random LB; 0 = default (100). */
+    public int weight() {
+        return weight;
+    }
+
     public static final class Builder {
 
         private String application = "default";
@@ -82,6 +96,8 @@ public final class XrpcSettings {
         private String serialization = "hessian";
         private boolean traceEnabled = true;
         private int adminPort = 0;
+        private String tags = "";
+        private int weight = 0;
 
         public Builder application(String application) {
             this.application = application;
@@ -125,6 +141,16 @@ public final class XrpcSettings {
 
         public Builder adminPort(int adminPort) {
             this.adminPort = adminPort;
+            return this;
+        }
+
+        public Builder tags(String tags) {
+            this.tags = tags;
+            return this;
+        }
+
+        public Builder weight(int weight) {
+            this.weight = weight;
             return this;
         }
 

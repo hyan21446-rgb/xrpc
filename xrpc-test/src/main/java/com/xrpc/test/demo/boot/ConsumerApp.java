@@ -30,7 +30,7 @@ public class ConsumerApp {
 
         private static final Logger log = LoggerFactory.getLogger(DemoRunner.class);
 
-        @XrpcReference(version = "1.0.0", url = "127.0.0.1:20881", timeout = 1000)
+        @XrpcReference(version = "1.0.0", timeout = 1000)
         private BootEchoService echoService;
 
         @Override
@@ -69,18 +69,30 @@ public class ConsumerApp {
             }
             // loop mode: 1 call/s so the console has live traffic; one risky
             // call every 10s shows up as a small steady errQps, the rest green.
+            // Calls #3 and #7 of every 10 carry xrpc.tag=gray — they must land
+            // on the gray provider instance (visible via the @port reply stamp).
             log.info("loop mode: 1 call/s until the process is stopped");
             for (int i = 1; ; i++) {
+                boolean gray = i % 10 == 3 || i % 10 == 7;
                 try {
+                    if (gray) {
+                        com.xrpc.api.context.RpcContext.getContext()
+                                .setAttachment("xrpc.tag", "gray");
+                    }
                     if (i % 10 == 0) {
                         echoService.risky("boom");
                     } else {
-                        echoService.echo("loop-" + i);
+                        String reply = echoService.echo((gray ? "gray-" : "loop-") + i);
+                        log.info("[{}] {} -> {}", gray ? "gray" : "std ", i, reply);
                     }
                 } catch (XrpcBizException e) {
                     log.info("expected biz failure sample #{}: {}", i, e.getMessage());
                 } catch (Exception e) {
                     log.warn("call #{} failed: {}", i, e.getMessage());
+                } finally {
+                    if (gray) {
+                        com.xrpc.api.context.RpcContext.getContext().removeContext();
+                    }
                 }
                 if (i % 30 == 0) {
                     log.info("loop heartbeat: {} calls sent", i);

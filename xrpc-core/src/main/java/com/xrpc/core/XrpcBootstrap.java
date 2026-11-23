@@ -118,10 +118,19 @@ public final class XrpcBootstrap implements AutoCloseable {
         ensureServerStarted();
         try {
             ServiceInstance instance = ServiceInstance.of(localHost(), server.port());
+            java.util.Map<String, String> meta = new java.util.HashMap<>();
             if (adminServer != null) {
+                meta.put("adminPort", String.valueOf(adminServer.port()));
+            }
+            if (settings.tags() != null && !settings.tags().isBlank()) {
+                meta.put("tags", settings.tags().trim());           // TagRouter gray release
+            }
+            if (settings.weight() > 0) {
+                meta.put("weight", String.valueOf(settings.weight())); // weighted-random LB
+            }
+            if (!meta.isEmpty()) {
                 instance = new ServiceInstance(instance.instanceId(), instance.host(),
-                        instance.port(), java.util.Map.of("adminPort",
-                                String.valueOf(adminServer.port())));
+                        instance.port(), meta);
             }
             String serviceKey = com.xrpc.common.ServiceKey.build(group, interfaceClass.getName(), version);
             registry.register(serviceKey, instance);

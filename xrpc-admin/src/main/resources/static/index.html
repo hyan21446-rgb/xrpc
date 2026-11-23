@@ -228,7 +228,12 @@ async function loadServices() {
   try { lastServices = await (await fetch('/api/services')).json(); } catch { return; }
   const rows = [];
   for (const s of lastServices) for (const i of s.instances) {
-    rows.push(`<tr><td>${esc(s.serviceKey)}</td><td>${esc(i.instanceId)}</td>
+    const meta = i.metadata || {};
+    const badges = [
+      meta.tags ? `<span class="pill OPEN" title="灰度标签（TagRouter）">tag:${esc(meta.tags)}</span>` : '',
+      meta.weight ? `<span class="pill HALF_OPEN" title="加权随机权重">w:${esc(meta.weight)}</span>` : ''
+    ].filter(Boolean).join(' ');
+    rows.push(`<tr><td>${esc(s.serviceKey)}</td><td>${esc(i.instanceId)} ${badges}</td>
       <td>${i.port}</td>
       <td>${i.adminPort || '<span class="muted">未开启</span>'}</td>
       <td>${i.adminPort ? `<button class="warn" onclick="drain('${esc(i.host)}', ${i.port})">drain</button>` : ''}</td></tr>`);

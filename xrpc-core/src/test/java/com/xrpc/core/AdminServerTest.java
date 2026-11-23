@@ -76,7 +76,7 @@ class AdminServerTest {
     void serviceTestListsMethodsAndInvokesLocally() throws Exception {
         InMemoryRegistry registry = new InMemoryRegistry();
         try (XrpcBootstrap bootstrap = XrpcBootstrap.start(
-                XrpcSettings.builder().serverPort(0).adminPort(18093).build(), registry)) {
+                XrpcSettings.builder().serverPort(0).adminPort(18095).build(), registry)) {
             bootstrap.export(MathService.class, new MathServiceImpl(), "", "1.0.0");
             HttpClient http = HTTP;
             String base = "http://127.0.0.1:" + bootstrap.adminPort() + "/xrpc/admin/";

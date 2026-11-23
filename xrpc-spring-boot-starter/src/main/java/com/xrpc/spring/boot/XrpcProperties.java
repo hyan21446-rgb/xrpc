@@ -36,6 +36,12 @@ public class XrpcProperties {
     /** Static expected token; empty disables the gate (rotation via dynamic config is recommended). */
     private String authToken = "";
 
+    /** Instance tags for gray release, comma-separated (e.g. gray,canary). Registered as metadata "tags". */
+    private String tags = "";
+
+    /** Instance weight for weighted-random LB; 0 = default (100). Registered as metadata "weight". */
+    private int weight = 0;
+
     public String getRegistryType() {
         return registryType;
     }
@@ -122,5 +128,21 @@ public class XrpcProperties {
 
     public void setAuthToken(String authToken) {
         this.authToken = authToken;
+    }
+
+    public String getTags() {
+        return tags;
+    }
+
+    public void setTags(String tags) {
+        this.tags = tags;
+    }
+
+    public int getWeight() {
+        return weight;
+    }
+
+    public void setWeight(int weight) {
+        this.weight = weight;
     }
 }

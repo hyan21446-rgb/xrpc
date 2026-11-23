@@ -1,6 +1,8 @@
-com/xrpc/cluster/FaultTolerancePoliciesTest.class
+com/xrpc/cluster/router/TagRouterTest.class
 com/xrpc/cluster/RouterTest$FixedInvocation.class
+com/xrpc/cluster/FaultTolerancePoliciesTest$FixedInvocation.class
+com/xrpc/cluster/router/TagRouterTest$1.class
+com/xrpc/cluster/FaultTolerancePoliciesTest.class
 com/xrpc/cluster/LoadBalanceDistributionTest.class
 com/xrpc/cluster/RouterTest.class
 com/xrpc/cluster/LoadBalanceDistributionTest$TestInvocation.class
-com/xrpc/cluster/FaultTolerancePoliciesTest$FixedInvocation.class

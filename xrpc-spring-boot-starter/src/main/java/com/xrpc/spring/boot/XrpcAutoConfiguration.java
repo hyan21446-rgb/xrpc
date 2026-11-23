@@ -33,6 +33,8 @@ public class XrpcAutoConfiguration {
                 .defaultRetries(props.getRetries())
                 .traceEnabled(props.isTraceEnabled())
                 .adminPort(props.getAdminPort())
+                .tags(props.getTags())
+                .weight(props.getWeight())
                 .build();
         XrpcBootstrap bootstrap = XrpcBootstrap.start(settings, registry, dynamicConfig);
         if (props.isRateLimitEnabled()) {

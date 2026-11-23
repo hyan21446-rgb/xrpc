@@ -68,6 +68,13 @@
       "defaultValue": 2
     },
     {
+      "name": "xrpc.tags",
+      "type": "java.lang.String",
+      "description": "Instance tags for gray release, comma-separated (e.g. gray,canary). Registered as metadata \"tags\".",
+      "sourceType": "com.xrpc.spring.boot.XrpcProperties",
+      "defaultValue": ""
+    },
+    {
       "name": "xrpc.timeout-millis",
       "type": "java.lang.Long",
       "sourceType": "com.xrpc.spring.boot.XrpcProperties",
@@ -79,6 +86,13 @@
       "description": "Trace propagation (traceId stamping + MDC).",
       "sourceType": "com.xrpc.spring.boot.XrpcProperties",
       "defaultValue": true
+    },
+    {
+      "name": "xrpc.weight",
+      "type": "java.lang.Integer",
+      "description": "Instance weight for weighted-random LB; 0 = default (100). Registered as metadata \"weight\".",
+      "sourceType": "com.xrpc.spring.boot.XrpcProperties",
+      "defaultValue": 0
     }
   ],
   "hints": []

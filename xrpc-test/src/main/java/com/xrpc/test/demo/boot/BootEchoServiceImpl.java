@@ -9,10 +9,14 @@ public class BootEchoServiceImpl implements BootEchoService {
 
     private static final Logger log = LoggerFactory.getLogger(BootEchoServiceImpl.class);
 
+    /** Stamped into echo replies so routing decisions are visible in consumer logs. */
+    @org.springframework.beans.factory.annotation.Value("${xrpc.port:0}")
+    private int rpcPort;
+
     @Override
     public String echo(String msg) {
         log.info("provider handling echo({})", msg);
-        return "echo:" + msg;
+        return "echo:" + msg + "@" + rpcPort;
     }
 
     @Override

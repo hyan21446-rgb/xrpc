@@ -1,3 +1,4 @@
 /Users/hongzhi/workspace/xrpc/xrpc-cluster/src/test/java/com/xrpc/cluster/FaultTolerancePoliciesTest.java
 /Users/hongzhi/workspace/xrpc/xrpc-cluster/src/test/java/com/xrpc/cluster/LoadBalanceDistributionTest.java
 /Users/hongzhi/workspace/xrpc/xrpc-cluster/src/test/java/com/xrpc/cluster/RouterTest.java
+/Users/hongzhi/workspace/xrpc/xrpc-cluster/src/test/java/com/xrpc/cluster/router/TagRouterTest.java
