@@ -7,6 +7,10 @@ xrpc:
   registry-address: 127.0.0.1:8848
   # rule publish target (nacos config center; must match the services' dynamic config)
   rule-address: 127.0.0.1:8848
+  admin:
+    # host:adminPort of instances the registry cannot see (direct-URL
+    # consumers); their reference views still feed the dependency topology
+    extra-instances: 127.0.0.1:18092
 
 spring:
   mvc:

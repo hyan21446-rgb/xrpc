@@ -6,6 +6,7 @@ xrpc:
   application: demo-consumer
   registry-type: memory      # 直连模式不查注册中心
   port: 0                    # consumer 不对外提供服务
+  admin-port: 18092          # 上报引用视图/熔断状态，依赖拓扑与指标控制台可见
 
 logging:
   pattern:

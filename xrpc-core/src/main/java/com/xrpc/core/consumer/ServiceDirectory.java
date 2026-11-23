@@ -29,8 +29,8 @@ public final class ServiceDirectory implements Registry.NotifyListener {
         this.direct = direct;
     }
 
-    public static ServiceDirectory directUrl(String host, int port) {
-        return new ServiceDirectory("direct", null, List.of(ServiceInstance.of(host, port)));
+    public static ServiceDirectory directUrl(String serviceKey, String host, int port) {
+        return new ServiceDirectory(serviceKey, null, List.of(ServiceInstance.of(host, port)));
     }
 
     public static ServiceDirectory subscribe(Registry registry, String serviceKey) throws Exception {

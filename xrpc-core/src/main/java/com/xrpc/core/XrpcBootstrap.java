@@ -156,7 +156,7 @@ public final class XrpcBootstrap implements AutoCloseable {
         try {
             if (!config.url().isEmpty()) {
                 String[] hostPort = config.url().split(":");
-                directory = ServiceDirectory.directUrl(hostPort[0], Integer.parseInt(hostPort[1]));
+                directory = ServiceDirectory.directUrl(serviceKey, hostPort[0], Integer.parseInt(hostPort[1]));
             } else {
                 directory = ServiceDirectory.subscribe(registry, serviceKey);
             }

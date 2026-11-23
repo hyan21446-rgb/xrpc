@@ -23,6 +23,10 @@ public class AdminController {
     private final InstanceProbe probe;
     private final RuleStore ruleStore;
 
+    /** host:adminPort entries for instances invisible to the registry view. */
+    @org.springframework.beans.factory.annotation.Value("${xrpc.admin.extra-instances:}")
+    private String[] extraInstances;
+
     /** Aggregated QPS/RT per service (5s counter deltas) + 5-minute trend rings. */
     private final com.xrpc.admin.metrics.MetricsSampler metricsSampler;
 
@@ -43,11 +47,22 @@ public class AdminController {
     /** Aggregated per-instance breaker states (polled from admin endpoints). */
     @GetMapping("/status")
     public CompletableFuture<List<InstanceProbe.InstanceStatus>> status() {
-        List<CompletableFuture<InstanceProbe.InstanceStatus>> futures =
+        List<CompletableFuture<InstanceProbe.InstanceStatus>> futures = new java.util.ArrayList<>(
                 inspector.listServices().stream()
                         .flatMap(s -> s.instances().stream())
                         .map(probe::probe)
-                        .toList();
+                        .toList());
+        // instances outside the registry view (direct-URL consumers etc.)
+        for (String extra : extraInstances) {
+            String trimmed = extra.trim();
+            if (trimmed.isEmpty()) {
+                continue;
+            }
+            String[] hostPort = trimmed.split(":");
+            if (hostPort.length == 2) {
+                futures.add(probe.probeDirect(hostPort[0], Integer.parseInt(hostPort[1])));
+            }
+        }
         return CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new))
                 .thenApply(v -> futures.stream().map(CompletableFuture::join).toList());
     }

@@ -17,6 +17,9 @@ import org.springframework.context.annotation.Import;
  * mvn -pl xrpc-test exec:java -Dexec.mainClass=com.xrpc.test.demo.boot.ConsumerApp \
  *     -Dexec.args="--spring.profiles.active=consumer"
  * </pre>
+ *
+ * Append {@code --loop} to keep calling at 1 call/s (live traffic for the
+ * console dependency-topology and QPS/RT panels) until the process is stopped.
  */
 // same rationale as ProviderApp: keep the sibling app class out of scanning
 @SpringBootApplication(scanBasePackages = "com.xrpc.test.demo.boot.isolated")
@@ -31,7 +34,17 @@ public class ConsumerApp {
         private BootEchoService echoService;
 
         @Override
-        public void run(String... args) {
+        public void run(String... args) throws Exception {
+            boolean loop = java.util.Arrays.asList(args).contains("--loop");
+            // concurrent demo start: wait until the provider accepts calls
+            for (int probe = 0; probe < 30; probe++) {
+                try {
+                    echoService.echo("warmup");
+                    break;
+                } catch (Exception e) {
+                    Thread.sleep(1000);
+                }
+            }
             int ok = 0, rejected = 0;
             for (int i = 1; i <= 10; i++) {
                 try {
@@ -47,8 +60,33 @@ public class ConsumerApp {
                 echoService.risky("boom");
             } catch (XrpcBizException e) {
                 log.info("business exception propagated (never retried): {}", e.getMessage());
+            } catch (Exception e) {
+                log.warn("risky call failed (transport): {}", e.getMessage());
             }
-            log.info("demo finished");
+            if (!loop) {
+                log.info("demo finished");
+                return;
+            }
+            // loop mode: 1 call/s so the console has live traffic; one risky
+            // call every 10s shows up as a small steady errQps, the rest green.
+            log.info("loop mode: 1 call/s until the process is stopped");
+            for (int i = 1; ; i++) {
+                try {
+                    if (i % 10 == 0) {
+                        echoService.risky("boom");
+                    } else {
+                        echoService.echo("loop-" + i);
+                    }
+                } catch (XrpcBizException e) {
+                    log.info("expected biz failure sample #{}: {}", i, e.getMessage());
+                } catch (Exception e) {
+                    log.warn("call #{} failed: {}", i, e.getMessage());
+                }
+                if (i % 30 == 0) {
+                    log.info("loop heartbeat: {} calls sent", i);
+                }
+                Thread.sleep(1000);
+            }
         }
     }
 

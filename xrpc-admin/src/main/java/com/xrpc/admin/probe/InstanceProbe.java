@@ -41,7 +41,20 @@ public class InstanceProbe {
                     java.util.List.of(), java.util.List.of(),
                     "admin endpoint disabled (xrpc.admin-port=0)"));
         }
-        String base = "http://" + instance.host() + ":" + instance.adminPort() + "/xrpc/admin/";
+        return probeAdmin(instance.instanceId(), instance.host(), instance.adminPort());
+    }
+
+    /**
+     * Direct probe for instances outside the registry view (e.g. direct-URL
+     * consumers wired in via xrpc.admin.extra-instances) so their reference
+     * views still feed the dependency topology.
+     */
+    public CompletableFuture<InstanceStatus> probeDirect(String host, int adminPort) {
+        return probeAdmin("extra:" + host + ":" + adminPort, host, adminPort);
+    }
+
+    private CompletableFuture<InstanceStatus> probeAdmin(String instanceId, String host, int adminPort) {
+        String base = "http://" + host + ":" + adminPort + "/xrpc/admin/";
         return getJson(base + "info").thenCombine(getJson(base + "circuit-breakers"),
                 (info, breakers) -> {
                     String app = info.path("application").asText("");
@@ -57,11 +70,9 @@ public class InstanceProbe {
                         ref.put("restoredFromSnapshot", r.path("restoredFromSnapshot").asBoolean());
                         refs.add(ref);
                     });
-                    return new InstanceStatus(instance.instanceId(), instance.host(),
-                            instance.adminPort(), app, states, exported, refs, null);
-                }).exceptionally(ex -> new InstanceStatus(instance.instanceId(), instance.host(),
-                instance.adminPort(), "", Map.of(), java.util.List.of(), java.util.List.of(),
-                rootMessage(ex)));
+                    return new InstanceStatus(instanceId, host, adminPort, app, states, exported, refs, null);
+                }).exceptionally(ex -> new InstanceStatus(instanceId, host, adminPort, "", Map.of(),
+                java.util.List.of(), java.util.List.of(), rootMessage(ex)));
     }
 
     /** Pull one instance's /metrics snapshot (console QPS/RT panel). */
