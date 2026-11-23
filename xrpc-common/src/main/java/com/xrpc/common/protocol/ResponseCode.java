@@ -22,7 +22,11 @@ public enum ResponseCode {
     SERIALIZE_ERROR(4),
     SERVICE_NOT_FOUND(5),
     BAD_REQUEST(6),
-    UNSUPPORTED_VERSION(7);
+    UNSUPPORTED_VERSION(7),
+    /** Provider rejected the call before business execution (auth). */
+    UNAUTHORIZED(8),
+    /** Provider rate limit exceeded (back off). */
+    RATE_LIMITED(9);
 
     private final int value;
 

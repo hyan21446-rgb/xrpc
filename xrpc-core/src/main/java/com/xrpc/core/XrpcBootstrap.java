@@ -54,6 +54,9 @@ public final class XrpcBootstrap implements AutoCloseable {
         this.registry = registry;
         this.dynamicConfig = dynamicConfig;
         this.serialization = ExtensionLoader.get(Serialization.class, settings.serialization());
+        if (settings.traceEnabled()) {
+            filters.add(new com.xrpc.core.filter.TraceIdFilter());
+        }
     }
 
     public static XrpcBootstrap start(XrpcSettings settings, Registry registry) {
@@ -71,9 +74,33 @@ public final class XrpcBootstrap implements AutoCloseable {
     }
 
     public XrpcBootstrap addFilter(Filter filter) {
+        if (server != null) {
+            log.warn("filter {} added after server start: it applies to consumers/proxies created later, "
+                    + "not to the already-running provider chain", filter.getClass().getSimpleName());
+        }
         filters.add(filter);
         filters.sort(java.util.Comparator.comparingInt(Filter::order));
         return this;
+    }
+
+    /** Trace propagation (traceId stamping + MDC). On by default via settings. */
+    public XrpcBootstrap enableTracing() {
+        return addFilter(new com.xrpc.core.filter.TraceIdFilter());
+    }
+
+    /** Provider token gate; supplier allows rotation via dynamic config. */
+    public XrpcBootstrap enableTokenAuth(java.util.function.Supplier<String> expectedToken) {
+        return addFilter(new com.xrpc.core.filter.TokenAuthFilter(expectedToken));
+    }
+
+    /** Provider rate limiting; rules from dynamic config, absent rules = unlimited. */
+    public XrpcBootstrap enableRateLimit() {
+        return addFilter(new com.xrpc.core.filter.RateLimitFilter(dynamicConfig));
+    }
+
+    /** Consumer circuit breaker; rules from dynamic config, absent rules = defaults. */
+    public XrpcBootstrap enableCircuitBreaker() {
+        return addFilter(new com.xrpc.core.filter.CircuitBreakerFilter(dynamicConfig));
     }
 
     public synchronized <T> void export(Class<T> interfaceClass, T impl, String group, String version) {
@@ -127,9 +154,14 @@ public final class XrpcBootstrap implements AutoCloseable {
         ClusterInvoker cluster = ExtensionLoader.get(ClusterInvoker.class,
                 config.cluster().isEmpty() ? settings.defaultCluster() : config.cluster());
         RemoteNodeInvoker nodeInvoker = new RemoteNodeInvoker(client, serialization);
+        List<Filter> consumerFilters = filters.stream()
+                .filter(f -> f.scope() == com.xrpc.api.extension.FilterScope.CONSUMER
+                        || f.scope() == com.xrpc.api.extension.FilterScope.BOTH)
+                .sorted(java.util.Comparator.comparingInt(Filter::order))
+                .toList();
         InvokerInvocationHandler handler = new InvokerInvocationHandler(
                 interfaceClass, config, settings, directory, routerChain, cluster, nodeInvoker,
-                List.copyOf(filters));
+                consumerFilters);
         return (T) Proxy.newProxyInstance(interfaceClass.getClassLoader(),
                 new Class<?>[]{interfaceClass}, handler);
     }
@@ -162,7 +194,8 @@ public final class XrpcBootstrap implements AutoCloseable {
         if (server != null) {
             return;
         }
-        server = new XrpcServer(settings.serverPort(), new ProviderServerHandler(repository, serialization));
+        server = new XrpcServer(settings.serverPort(),
+                new ProviderServerHandler(repository, serialization, filters));
         try {
             server.start();
         } catch (InterruptedException e) {

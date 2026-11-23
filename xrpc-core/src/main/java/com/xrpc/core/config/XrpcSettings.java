@@ -15,6 +15,7 @@ public final class XrpcSettings {
     private final String defaultCluster;
     private final String defaultLoadBalance;
     private final String serialization;
+    private final boolean traceEnabled;
 
     private XrpcSettings(Builder b) {
         this.application = b.application;
@@ -24,6 +25,7 @@ public final class XrpcSettings {
         this.defaultCluster = b.defaultCluster;
         this.defaultLoadBalance = b.defaultLoadBalance;
         this.serialization = b.serialization;
+        this.traceEnabled = b.traceEnabled;
     }
 
     public static Builder builder() {
@@ -58,6 +60,10 @@ public final class XrpcSettings {
         return serialization;
     }
 
+    public boolean traceEnabled() {
+        return traceEnabled;
+    }
+
     public static final class Builder {
 
         private String application = "default";
@@ -67,6 +73,7 @@ public final class XrpcSettings {
         private String defaultCluster = "failover";
         private String defaultLoadBalance = "";
         private String serialization = "hessian";
+        private boolean traceEnabled = true;
 
         public Builder application(String application) {
             this.application = application;
@@ -100,6 +107,11 @@ public final class XrpcSettings {
 
         public Builder serialization(String serialization) {
             this.serialization = serialization;
+            return this;
+        }
+
+        public Builder traceEnabled(boolean traceEnabled) {
+            this.traceEnabled = traceEnabled;
             return this;
         }
 

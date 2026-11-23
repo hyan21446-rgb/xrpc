@@ -22,6 +22,18 @@ public class XrpcProperties {
 
     private int retries = 2;
 
+    /** Trace propagation (traceId stamping + MDC). */
+    private boolean traceEnabled = true;
+
+    /** Provider rate limiting via dynamic config rules. */
+    private boolean rateLimitEnabled = false;
+
+    /** Consumer circuit breaker via dynamic config rules. */
+    private boolean circuitBreakerEnabled = false;
+
+    /** Static expected token; empty disables the gate (rotation via dynamic config is recommended). */
+    private String authToken = "";
+
     public String getRegistryType() {
         return registryType;
     }
@@ -68,5 +80,37 @@ public class XrpcProperties {
 
     public void setRetries(int retries) {
         this.retries = retries;
+    }
+
+    public boolean isTraceEnabled() {
+        return traceEnabled;
+    }
+
+    public void setTraceEnabled(boolean traceEnabled) {
+        this.traceEnabled = traceEnabled;
+    }
+
+    public boolean isRateLimitEnabled() {
+        return rateLimitEnabled;
+    }
+
+    public void setRateLimitEnabled(boolean rateLimitEnabled) {
+        this.rateLimitEnabled = rateLimitEnabled;
+    }
+
+    public boolean isCircuitBreakerEnabled() {
+        return circuitBreakerEnabled;
+    }
+
+    public void setCircuitBreakerEnabled(boolean circuitBreakerEnabled) {
+        this.circuitBreakerEnabled = circuitBreakerEnabled;
+    }
+
+    public String getAuthToken() {
+        return authToken;
+    }
+
+    public void setAuthToken(String authToken) {
+        this.authToken = authToken;
     }
 }

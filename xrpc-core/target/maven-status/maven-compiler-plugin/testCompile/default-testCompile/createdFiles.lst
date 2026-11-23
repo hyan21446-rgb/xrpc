@@ -1,8 +1,13 @@
-com/xrpc/core/EndToEndTest$RiskyService.class
-com/xrpc/core/RouterAndMethodConfigTest.class
+com/xrpc/core/fault/CircuitBreakerTest.class
 com/xrpc/core/EndToEndTest$EchoService.class
-com/xrpc/core/EndToEndTest$RiskyServiceImpl.class
-com/xrpc/core/RouterAndMethodConfigTest$RoutingService.class
 com/xrpc/core/EndToEndTest$EchoServiceImpl.class
 com/xrpc/core/EndToEndTest.class
+com/xrpc/core/GovernanceFilterTest.class
+com/xrpc/core/GovernanceFilterTest$GovService.class
+com/xrpc/core/EndToEndTest$RiskyService.class
+com/xrpc/core/RouterAndMethodConfigTest.class
+com/xrpc/core/EndToEndTest$RiskyServiceImpl.class
+com/xrpc/core/RouterAndMethodConfigTest$RoutingService.class
+com/xrpc/core/GovernanceFilterTest$1.class
 com/xrpc/core/RouterAndMethodConfigTest$RoutingServiceImpl.class
+com/xrpc/core/GovernanceFilterTest$GovServiceImpl.class

@@ -14,10 +14,31 @@
       "defaultValue": "default"
     },
     {
+      "name": "xrpc.auth-token",
+      "type": "java.lang.String",
+      "description": "Static expected token; empty disables the gate (rotation via dynamic config is recommended).",
+      "sourceType": "com.xrpc.spring.boot.XrpcProperties",
+      "defaultValue": ""
+    },
+    {
+      "name": "xrpc.circuit-breaker-enabled",
+      "type": "java.lang.Boolean",
+      "description": "Consumer circuit breaker via dynamic config rules.",
+      "sourceType": "com.xrpc.spring.boot.XrpcProperties",
+      "defaultValue": false
+    },
+    {
       "name": "xrpc.port",
       "type": "java.lang.Integer",
       "sourceType": "com.xrpc.spring.boot.XrpcProperties",
       "defaultValue": 20880
+    },
+    {
+      "name": "xrpc.rate-limit-enabled",
+      "type": "java.lang.Boolean",
+      "description": "Provider rate limiting via dynamic config rules.",
+      "sourceType": "com.xrpc.spring.boot.XrpcProperties",
+      "defaultValue": false
     },
     {
       "name": "xrpc.registry-address",
@@ -44,6 +65,13 @@
       "type": "java.lang.Long",
       "sourceType": "com.xrpc.spring.boot.XrpcProperties",
       "defaultValue": 1000
+    },
+    {
+      "name": "xrpc.trace-enabled",
+      "type": "java.lang.Boolean",
+      "description": "Trace propagation (traceId stamping + MDC).",
+      "sourceType": "com.xrpc.spring.boot.XrpcProperties",
+      "defaultValue": true
     }
   ],
   "hints": []

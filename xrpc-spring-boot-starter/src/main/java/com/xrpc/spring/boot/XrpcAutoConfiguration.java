@@ -3,7 +3,9 @@ package com.xrpc.spring.boot;
 import com.xrpc.api.extension.Registry;
 import com.xrpc.core.XrpcBootstrap;
 import com.xrpc.core.config.XrpcSettings;
+import com.xrpc.registry.memory.InMemoryDynamicConfig;
 import com.xrpc.registry.memory.InMemoryRegistry;
+import com.xrpc.registry.nacos.NacosDynamicConfig;
 import com.xrpc.registry.nacos.NacosRegistry;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -21,13 +23,26 @@ public class XrpcAutoConfiguration {
     @Bean(destroyMethod = "close")
     public XrpcBootstrap xrpcBootstrap(XrpcProperties props) throws Exception {
         Registry registry = buildRegistry(props);
+        com.xrpc.api.extension.DynamicConfig dynamicConfig = buildDynamicConfig(props);
         XrpcSettings settings = XrpcSettings.builder()
                 .application(props.getApplication())
                 .serverPort(props.getPort())
                 .defaultTimeoutMillis(props.getTimeoutMillis())
                 .defaultRetries(props.getRetries())
+                .traceEnabled(props.isTraceEnabled())
                 .build();
-        return XrpcBootstrap.start(settings, registry);
+        XrpcBootstrap bootstrap = XrpcBootstrap.start(settings, registry, dynamicConfig);
+        if (props.isRateLimitEnabled()) {
+            bootstrap.enableRateLimit();
+        }
+        if (props.isCircuitBreakerEnabled()) {
+            bootstrap.enableCircuitBreaker();
+        }
+        String token = props.getAuthToken();
+        if (token != null && !token.isEmpty()) {
+            bootstrap.enableTokenAuth(() -> token);
+        }
+        return bootstrap;
     }
 
     private Registry buildRegistry(XrpcProperties props) throws Exception {
@@ -36,6 +51,13 @@ public class XrpcAutoConfiguration {
             case "memory" -> new InMemoryRegistry();
             default -> throw new IllegalStateException(
                     "unknown xrpc.registry-type '" + props.getRegistryType() + "' (memory|nacos)");
+        };
+    }
+
+    private com.xrpc.api.extension.DynamicConfig buildDynamicConfig(XrpcProperties props) throws Exception {
+        return switch (props.getRegistryType()) {
+            case "nacos" -> new NacosDynamicConfig(props.getRegistryAddress());
+            default -> new InMemoryDynamicConfig();
         };
     }
 
