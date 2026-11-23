@@ -16,7 +16,7 @@
     <module>xrpc-api</module>
     <module>xrpc-common</module>
     <module>xrpc-remoting</module>
-    <module>xrpc-serde-hessian</module>
+    <module>xrpc-protocol</module>
     <module>xrpc-registry</module>
     <module>xrpc-registry-nacos</module>
     <module>xrpc-cluster</module>
@@ -75,6 +75,7 @@
       <dependency><groupId>com.xrpc</groupId><artifactId>xrpc-common</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.xrpc</groupId><artifactId>xrpc-remoting</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.xrpc</groupId><artifactId>xrpc-serde-hessian</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.xrpc</groupId><artifactId>xrpc-serde-json</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.xrpc</groupId><artifactId>xrpc-registry</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.xrpc</groupId><artifactId>xrpc-registry-nacos</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.xrpc</groupId><artifactId>xrpc-cluster</artifactId><version>${project.version}</version></dependency>

@@ -74,7 +74,9 @@ try (XrpcBootstrap boot = XrpcBootstrap.start(settings, new NacosRegistry("127.0
 xrpc-api               # 兼容承诺层：注解、7 个扩展点、异常体系、RpcContext、ExtensionLoader
 xrpc-common            # 协议消息模型（内部）
 xrpc-remoting          # Netty：编解码、心跳、连接池、请求-响应关联
-xrpc-serde-hessian     # Hessian2 序列化（serde id=1）
+xrpc-protocol/         # 协议家族（serdeId 可插拔序列化实现）
+  xrpc-serde-hessian   #   Hessian2（serde id=1，默认）
+  xrpc-serde-json      #   JSON（serde id=3，Jackson，可读负载/跨语言友好）
 xrpc-registry          # Registry SPI + 内存实现
 xrpc-registry-nacos    # Nacos 注册 + Nacos 动态配置
 xrpc-cluster           # LB、容错、路由链

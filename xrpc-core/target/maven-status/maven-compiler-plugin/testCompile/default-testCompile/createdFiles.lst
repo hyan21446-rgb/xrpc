@@ -2,8 +2,11 @@ com/xrpc/core/ResilienceTest$SlowService.class
 com/xrpc/core/fault/CircuitBreakerTest.class
 com/xrpc/core/EndToEndTest$EchoService.class
 com/xrpc/core/EndToEndTest$EchoServiceImpl.class
+com/xrpc/core/JsonSerdeEndToEndTest$BookService.class
 com/xrpc/core/EndToEndTest.class
 com/xrpc/core/GovernanceFilterTest.class
+com/xrpc/core/JsonSerdeEndToEndTest$BookServiceImpl.class
+com/xrpc/core/JsonSerdeEndToEndTest$Order.class
 com/xrpc/core/GovernanceFilterTest$GovService.class
 com/xrpc/core/ResilienceTest.class
 com/xrpc/core/EndToEndTest$RiskyService.class
@@ -14,4 +17,5 @@ com/xrpc/core/RouterAndMethodConfigTest$RoutingService.class
 com/xrpc/core/GovernanceFilterTest$1.class
 com/xrpc/core/RouterAndMethodConfigTest$RoutingServiceImpl.class
 com/xrpc/core/GovernanceFilterTest$GovServiceImpl.class
+com/xrpc/core/JsonSerdeEndToEndTest.class
 com/xrpc/core/ResilienceTest$FailingRegistry.class

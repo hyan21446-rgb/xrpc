@@ -38,6 +38,11 @@
       <artifactId>xrpc-serde-hessian</artifactId>
     </dependency>
     <dependency>
+      <groupId>com.xrpc</groupId>
+      <artifactId>xrpc-serde-json</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
       <groupId>org.slf4j</groupId>
       <artifactId>slf4j-api</artifactId>
     </dependency>
