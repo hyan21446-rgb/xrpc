@@ -98,6 +98,27 @@ public class InstanceProbe {
         }
     }
 
+    /** Forward POST /retag: runtime tag stamp via the instance's own connection. */
+    public String retag(InstanceView instance, String tags) {
+        if (instance.adminPort() == 0) {
+            return "{\"ok\":false,\"error\":\"admin endpoint disabled\"}";
+        }
+        try {
+            com.fasterxml.jackson.databind.node.ObjectNode body =
+                    new com.fasterxml.jackson.databind.ObjectMapper().createObjectNode();
+            body.put("tags", tags == null ? "" : tags);
+            HttpRequest request = HttpRequest.newBuilder(URI.create(
+                            "http://" + instance.host() + ":" + instance.adminPort() + "/xrpc/admin/retag"))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
+                    .timeout(Duration.ofSeconds(8))
+                    .build();
+            return http.send(request, HttpResponse.BodyHandlers.ofString()).body();
+        } catch (Exception e) {
+            return "{\"ok\":false,\"error\":\"" + rootMessage(e) + "\"}";
+        }
+    }
+
     /** Forward GET /methods of one instance (service-test page). */
     public String methods(InstanceView instance, String serviceKey) {
         if (instance.adminPort() == 0) {

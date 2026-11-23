@@ -233,10 +233,11 @@ async function loadServices() {
       meta.tags ? `<span class="pill OPEN" title="灰度标签（TagRouter）">tag:${esc(meta.tags)}</span>` : '',
       meta.weight ? `<span class="pill HALF_OPEN" title="加权随机权重">w:${esc(meta.weight)}</span>` : ''
     ].filter(Boolean).join(' ');
+    const tagBtn = `<button class="warn" onclick="stampTags('${esc(s.serviceKey)}','${esc(i.host)}',${i.port},'${esc(meta.tags || '')}')" title="运行时打标/清除（Nacos 推送，路由立即生效；实例重启后恢复启动配置）">打标</button>`;
     rows.push(`<tr><td>${esc(s.serviceKey)}</td><td>${esc(i.instanceId)} ${badges}</td>
       <td>${i.port}</td>
       <td>${i.adminPort || '<span class="muted">未开启</span>'}</td>
-      <td>${i.adminPort ? `<button class="warn" onclick="drain('${esc(i.host)}', ${i.port})">drain</button>` : ''}</td></tr>`);
+      <td>${i.adminPort ? tagBtn + ' ' : ''}${i.adminPort ? `<button class="warn" onclick="drain('${esc(i.host)}', ${i.port})">drain</button>` : ''}</td></tr>`);
   }
   document.querySelector('#services tbody').innerHTML =
     rows.join('') || '<tr><td colspan="5" class="muted">注册中心无服务</td></tr>';
@@ -593,6 +594,25 @@ async function drain(host, rpcPort) {
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({host, rpcPort})})).json();
   alert(JSON.stringify(r));
+  loadServices();
+}
+
+/* runtime gray-release lever: stamp/clear instance tags via the registry */
+async function stampTags(serviceKey, host, rpcPort, current) {
+  const tags = prompt(
+    `设置 ${host}:${rpcPort} 的灰度标签（逗号分隔，如 gray 或 gray,canary）。\n` +
+    `留空并确定 = 清除标记。\n当前值: ${current || '（无）'}`, current || '');
+  if (tags === null) return;
+  const resp = await fetch('/api/instances/tag', {method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({serviceKey, host, rpcPort, tags})});
+  const r = await resp.json();
+  if (r.ok) {
+    alert(tags.trim() ? `已打标 "${tags.trim()}"，路由立即生效（实例重启后恢复启动配置）`
+                      : '已清除标记，路由立即生效');
+  } else {
+    alert('失败：' + (r.error || resp.status));
+  }
   loadServices();
 }
 

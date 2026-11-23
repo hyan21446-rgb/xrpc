@@ -364,6 +364,35 @@ public final class XrpcBootstrap implements AutoCloseable {
     }
 
     /**
+     * Runtime gray-release lever (admin console): re-register every exported
+     * service with updated tags over THIS process's registry connection — the
+     * same-connection overwrite is native in Nacos 2.x, subscribers get the
+     * push immediately. Empty/null tags clears the marker. A restart restores
+     * the static xrpc.tags configuration.
+     */
+    public synchronized void retag(String tags) {
+        boolean clear = tags == null || tags.isBlank();
+        for (ExportedService es : exported) {
+            ServiceInstance old = es.instance();
+            java.util.Map<String, String> meta = new java.util.HashMap<>(old.metadata());
+            if (clear) {
+                meta.remove("tags");
+            } else {
+                meta.put("tags", tags.trim());
+            }
+            ServiceInstance updated = new ServiceInstance(old.instanceId(), old.host(),
+                    old.port(), meta);
+            try {
+                registry.register(es.serviceKey(), updated);
+            } catch (Exception e) {
+                throw new IllegalStateException("retag re-register failed for "
+                        + es.serviceKey() + ": " + e.getMessage(), e);
+            }
+            exported.set(exported.indexOf(es), new ExportedService(es.serviceKey(), updated));
+        }
+    }
+
+    /**
      * Evict this process's services from the registry and drain in-flight
      * provider work without stopping the JVM (manual graceful-offline lever
      * for ops; the shutdown hook runs the same sequence on SIGTERM).

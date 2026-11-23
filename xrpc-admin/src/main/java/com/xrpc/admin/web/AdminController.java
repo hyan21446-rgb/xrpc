@@ -78,6 +78,26 @@ public class AdminController {
                 .orElse("{\"error\":\"instance not found in registry\"}");
     }
 
+    public record TagRequest(String serviceKey, String host, int rpcPort, String tags) {
+    }
+
+    /**
+     * Runtime gray-release lever: stamp/clear instance tags without restart.
+     * Forwards to the instance's admin endpoint so the re-register happens on
+     * the instance's own registry connection (native Nacos overwrite).
+     */
+    @PostMapping("/instances/tag")
+    public String tag(@RequestBody TagRequest request) {
+        return inspector.listServices().stream()
+                .filter(s -> s.serviceKey().equals(request.serviceKey()))
+                .flatMap(s -> s.instances().stream())
+                .filter(i -> i.host().equals(request.host()) && i.port() == request.rpcPort()
+                        && i.adminPort() > 0)
+                .findFirst()
+                .map(i -> probe.retag(i, request.tags()))
+                .orElse("{\"ok\":false,\"error\":\"instance not found or admin endpoint disabled\"}");
+    }
+
     public record DrainRequest(String host, int rpcPort) {
     }
 

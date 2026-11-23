@@ -108,6 +108,29 @@ public final class AdminServer implements AutoCloseable {
                 return root;
             });
         });
+        http.createContext("/xrpc/admin/retag", exchange -> {
+            if (!"POST".equals(exchange.getRequestMethod())) {
+                exchange.sendResponseHeaders(405, -1);
+                return;
+            }
+            handle(exchange, () -> {
+                ObjectNode root = mapper.createObjectNode();
+                try {
+                    com.fasterxml.jackson.databind.JsonNode body = mapper.readTree(exchange.getRequestBody());
+                    bootstrap.retag(body.path("tags").asText(""));
+                    root.put("ok", true);
+                } catch (Throwable t) {
+                    Throwable cause = t;
+                    while (cause.getCause() != null) {
+                        cause = cause.getCause();
+                    }
+                    root.put("ok", false);
+                    root.put("error", cause.getMessage() == null
+                            ? cause.getClass().getName() : cause.getMessage());
+                }
+                return root;
+            });
+        });
         http.createContext("/xrpc/admin/drain", exchange -> {
             if ("POST".equals(exchange.getRequestMethod())) {
                 handle(exchange, this::drain);
