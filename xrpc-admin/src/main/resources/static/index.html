@@ -66,6 +66,36 @@
   .err { color: #c5221f; font-size: 13px; }
   .hint { font-size: 12px; color: #77808a; margin-top: 8px; line-height: 1.7; }
   .hint code { background: #f0f2f5; padding: 0 5px; border-radius: 4px; font-size: 12px; }
+.toast {
+  position: fixed; top: 18px; right: 18px; z-index: 300;
+  background: #1f2937; color: #fff; padding: 10px 16px; border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.35); font-size: 13px; max-width: 420px;
+  white-space: pre-wrap; opacity: 0; transform: translateY(-6px);
+  transition: opacity .2s, transform .2s;
+}
+.toast.show { opacity: 1; transform: none; }
+.toast.err { background: #b91c1c; }
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(15,23,42,.55); z-index: 200;
+  display: flex; align-items: center; justify-content: center;
+}
+.modal-backdrop.hidden { display: none; }
+.modal-card {
+  background: #fff; border-radius: 12px; padding: 20px 22px; width: 440px;
+  max-width: calc(100vw - 48px); box-shadow: 0 20px 60px rgba(0,0,0,.3);
+}
+.modal-card h3 { margin: 0 0 10px; font-size: 15px; }
+.modal-card .modal-body { font-size: 13px; color: #475569; line-height: 1.7;
+  white-space: pre-wrap; }
+.modal-card input {
+  width: 100%; box-sizing: border-box; margin-top: 10px; padding: 8px 10px;
+  border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;
+}
+.modal-actions { margin-top: 18px; display: flex; gap: 10px; justify-content: flex-end; }
+.modal-actions button { padding: 7px 16px; border-radius: 6px; border: 1px solid #cbd5e1;
+  background: #fff; cursor: pointer; font-size: 13px; }
+.modal-actions button.primary { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+.modal-actions button.danger { background: #dc2626; border-color: #dc2626; color: #fff; }
 </style>
 </head>
 <body>
@@ -74,6 +104,18 @@
   <span class="sub">团队 RPC 框架运维控制台 · 数据来自注册中心与各实例内建 admin 端点</span>
 </header>
 
+<div class="modal-backdrop hidden" id="modal">
+  <div class="modal-card">
+    <h3 id="modalTitle"></h3>
+    <div class="modal-body" id="modalBody"></div>
+    <input id="modalInput" class="hidden" style="display:none">
+    <div class="modal-actions">
+      <button id="modalCancel">取消</button>
+      <button id="modalOk" class="primary">确定</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
 <div class="layout">
   <nav>
     <div class="sep">总览</div>
@@ -588,32 +630,69 @@ function renderOverview() {
   renderTopology();
 }
 
+/* ---- in-page modal & toast (sandboxed previews block native dialogs) ---- */
+function toast(msg, isErr) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isErr ? ' err' : '');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => { t.className = 'toast' + (isErr ? ' err' : ''); }, 4000);
+}
+
+function showModal({title, body, input, placeholder, okText, danger, onOk}) {
+  const backdrop = document.getElementById('modal');
+  const inputEl = document.getElementById('modalInput');
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').textContent = body || '';
+  inputEl.style.display = input ? 'block' : 'none';
+  inputEl.value = input || '';
+  inputEl.placeholder = placeholder || '';
+  const okBtn = document.getElementById('modalOk');
+  okBtn.textContent = okText || '确定';
+  okBtn.className = danger ? 'danger' : 'primary';
+  backdrop.classList.remove('hidden');
+  const cancel = () => { backdrop.classList.add('hidden'); okBtn.onclick = null; };
+  okBtn.onclick = () => { const v = inputEl.value; cancel(); onOk(v); };
+  document.getElementById('modalCancel').onclick = cancel;
+  backdrop.onclick = (e) => { if (e.target === backdrop) cancel(); };
+  if (input) inputEl.focus();
+}
+
 async function drain(host, rpcPort) {
-  if (!confirm(`确认将 ${host}:${rpcPort} 从注册中心剔除并排空在途请求？`)) return;
-  const r = await (await fetch('/api/drain', {method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({host, rpcPort})})).json();
-  alert(JSON.stringify(r));
-  loadServices();
+  showModal({
+    title: '确认下线实例？',
+    body: `将 ${host}:${rpcPort} 从注册中心剔除并排空在途请求。\n消费者会立即停止向它发新请求（摘流量，进程仍在运行）。`,
+    okText: '摘除', danger: true,
+    onOk: async () => {
+      const r = await (await fetch('/api/drain', {method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({host, rpcPort})})).json();
+      toast(JSON.stringify(r), !!r.error);
+      loadServices();
+    }
+  });
 }
 
 /* runtime gray-release lever: stamp/clear instance tags via the registry */
 async function stampTags(serviceKey, host, rpcPort, current) {
-  const tags = prompt(
-    `设置 ${host}:${rpcPort} 的灰度标签（逗号分隔，如 gray 或 gray,canary）。\n` +
-    `留空并确定 = 清除标记。\n当前值: ${current || '（无）'}`, current || '');
-  if (tags === null) return;
-  const resp = await fetch('/api/instances/tag', {method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({serviceKey, host, rpcPort, tags})});
-  const r = await resp.json();
-  if (r.ok) {
-    alert(tags.trim() ? `已打标 "${tags.trim()}"，路由立即生效（实例重启后恢复启动配置）`
-                      : '已清除标记，路由立即生效');
-  } else {
-    alert('失败：' + (r.error || resp.status));
-  }
-  loadServices();
+  showModal({
+    title: '实例打标（灰度）',
+    body: `设置 ${host}:${rpcPort} 的灰度标签，逗号分隔（如 gray 或 gray,canary）。\n留空并确定 = 清除标记。当前值: ${current || '（无）'}\n打标后路由立即生效（实例重启后恢复启动配置）。`,
+    input: current || '', placeholder: 'gray',
+    onOk: async (tags) => {
+      const resp = await fetch('/api/instances/tag', {method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({serviceKey, host, rpcPort, tags})});
+      const r = await resp.json();
+      if (r.ok) {
+        toast(tags.trim() ? `已打标 "${tags.trim()}"，路由立即生效（重启后恢复启动配置）`
+                          : '已清除标记，路由立即生效');
+      } else {
+        toast('失败：' + (r.error || resp.status), true);
+      }
+      loadServices();
+    }
+  });
 }
 
 loadServices(); loadStatus(); loadMetrics();
