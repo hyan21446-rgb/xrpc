@@ -1,0 +1,14 @@
+spring:
+  main:
+    web-application-type: none
+
+xrpc:
+  application: demo-provider
+  registry-type: memory      # demo 用直连, 无需 Nacos; 真实拓扑切 nacos + 去掉 consumer 的 url
+  port: 20881                # provider RPC 监听端口
+  timeout-millis: 1000
+
+logging:
+  pattern:
+    # %X{xrpc.traceId}: TraceIdFilter 自动写入 MDC, 全链路日志关联
+    console: "%d{HH:mm:ss.SSS} [%thread] [%X{xrpc.traceId:-}] %-5level %logger{20} - %msg%n"

@@ -1,3 +1,8 @@
 com/xrpc/test/demo/DemoProvider.class
 com/xrpc/test/demo/DemoConsumer.class
+com/xrpc/test/demo/boot/BootEchoService.class
+com/xrpc/test/demo/boot/ConsumerApp$DemoRunner.class
 com/xrpc/test/demo/EchoService.class
+com/xrpc/test/demo/boot/ProviderApp.class
+com/xrpc/test/demo/boot/ConsumerApp.class
+com/xrpc/test/demo/boot/BootEchoServiceImpl.class

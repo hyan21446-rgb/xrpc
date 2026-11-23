@@ -1,0 +1,13 @@
+spring:
+  main:
+    web-application-type: none
+
+xrpc:
+  application: demo-consumer
+  registry-type: memory      # 直连模式不查注册中心
+  port: 0                    # consumer 不对外提供服务
+
+logging:
+  pattern:
+    # %X{xrpc.traceId}: consumer 侧同一条链路共用同一 traceId
+    console: "%d{HH:mm:ss.SSS} [%thread] [%X{xrpc.traceId:-}] %-5level %logger{20} - %msg%n"

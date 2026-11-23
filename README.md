@@ -90,7 +90,10 @@ xrpc-test              # 集成测试与 demo 进程
 ```bash
 mvn install                     # 40 项测试全量回归
 ./scripts/m1-failover.sh 40     # kill -9 故障验收（双进程）
+./scripts/demo-springboot.sh   # Spring Boot demo：provider + consumer 直连调用
 ```
+
+Spring Boot demo 演示点：`@XrpcService`/`@XrpcReference` 注解接入、直连模式（零外部依赖）、业务异常传播语义、provider 日志中的虚拟线程与 traceId（MDC）。demo 代码在 `xrpc-test/src/main/java/com/xrpc/test/demo/boot/`。
 
 验收基线：kill -9 provider 后 consumer 观察到 `XrpcNetworkException`（分类正确），provider 重启后自动恢复调用，consumer 无需重启。
 
