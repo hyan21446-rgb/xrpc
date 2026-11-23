@@ -42,6 +42,52 @@ public final class AdminServer implements AutoCloseable {
         http.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         http.createContext("/xrpc/admin/info", exchange -> handle(exchange, this::info));
         http.createContext("/xrpc/admin/circuit-breakers", exchange -> handle(exchange, this::breakers));
+        http.createContext("/xrpc/admin/methods", exchange -> {
+            if (!"GET".equals(exchange.getRequestMethod())) {
+                exchange.sendResponseHeaders(405, -1);
+                return;
+            }
+            String serviceKey = queryParam(exchange.getRequestURI().getQuery(), "serviceKey");
+            handle(exchange, () -> {
+                ArrayNode arr = mapper.createArrayNode();
+                bootstrap.exportedMethods(serviceKey).forEach(m -> {
+                    ObjectNode node = arr.addObject();
+                    node.put("name", (String) m.get("name"));
+                    node.put("returnType", (String) m.get("returnType"));
+                    node.put("idempotent", (Boolean) m.get("idempotent"));
+                    ArrayNode params = node.putArray("parameterTypes");
+                    ((java.util.List<?>) m.get("parameterTypes")).forEach(p -> params.add((String) p));
+                });
+                return arr;
+            });
+        });
+        http.createContext("/xrpc/admin/invoke", exchange -> {
+            if (!"POST".equals(exchange.getRequestMethod())) {
+                exchange.sendResponseHeaders(405, -1);
+                return;
+            }
+            handle(exchange, () -> {
+                ObjectNode root = mapper.createObjectNode();
+                try {
+                    com.fasterxml.jackson.databind.JsonNode body = mapper.readTree(exchange.getRequestBody());
+                    java.util.List<String> args = new java.util.ArrayList<>();
+                    body.path("args").forEach(a -> args.add(a.toString()));
+                    Object result = bootstrap.invokeExported(
+                            body.path("serviceKey").asText(), body.path("method").asText(), args);
+                    root.put("ok", true);
+                    root.set("result", mapper.valueToTree(result));
+                } catch (Throwable t) {
+                    Throwable cause = t;
+                    while (cause.getCause() != null) {
+                        cause = cause.getCause();
+                    }
+                    root.put("ok", false);
+                    root.put("error", cause.getMessage() == null ? cause.getClass().getName() : cause.getMessage());
+                    root.put("errorType", cause.getClass().getName());
+                }
+                return root;
+            });
+        });
         http.createContext("/xrpc/admin/drain", exchange -> {
             if ("POST".equals(exchange.getRequestMethod())) {
                 handle(exchange, this::drain);
@@ -87,7 +133,8 @@ public final class AdminServer implements AutoCloseable {
         return root;
     }
 
-    private void handle(com.sun.net.httpserver.HttpExchange exchange, java.util.function.Supplier<ObjectNode> body)
+    private void handle(com.sun.net.httpserver.HttpExchange exchange,
+                        java.util.function.Supplier<com.fasterxml.jackson.databind.JsonNode> body)
             throws IOException {
         byte[] bytes = mapper.writeValueAsBytes(body.get());
         exchange.getResponseHeaders().set("Content-Type", "application/json");
@@ -95,6 +142,19 @@ public final class AdminServer implements AutoCloseable {
         try (OutputStream out = exchange.getResponseBody()) {
             out.write(bytes);
         }
+    }
+
+    private static String queryParam(String query, String name) {
+        if (query == null) {
+            return "";
+        }
+        for (String pair : query.split("&")) {
+            int eq = pair.indexOf('=');
+            if (eq > 0 && pair.substring(0, eq).equals(name)) {
+                return java.net.URLDecoder.decode(pair.substring(eq + 1), StandardCharsets.UTF_8);
+            }
+        }
+        return "";
     }
 
     @Override

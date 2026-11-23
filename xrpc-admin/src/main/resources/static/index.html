@@ -82,6 +82,7 @@
     <a href="#services" data-page="services">服务拓扑</a>
     <a href="#breakers" data-page="breakers">熔断状态</a>
     <a href="#rules" data-page="rules">规则管理</a>
+    <a href="#test" data-page="test">服务测试</a>
   </nav>
 
   <main>
@@ -94,6 +95,12 @@
         <table id="overviewTable"><thead><tr>
           <th>serviceKey</th><th>实例数</th><th>admin 端点可达</th>
         </tr></thead><tbody><tr><td colspan="3" class="muted">加载中…</td></tr></tbody></table>
+      </section>
+      <section class="panel">
+        <h2>引用关系（consumer 视角，来自各实例上报）</h2>
+        <table id="refsTable"><thead><tr>
+          <th>实例</th><th>引用服务 serviceKey</th><th>提供者实例数</th><th>快照恢复</th>
+        </tr></thead><tbody><tr><td colspan="4" class="muted">加载中…</td></tr></tbody></table>
       </section>
     </div>
 
@@ -149,6 +156,30 @@
         </div>
       </section>
     </div>
+
+    <!-- ============ 服务测试 ============ -->
+    <div class="page" id="page-test">
+      <p class="desc">控制台直接调用 provider 的方法验证服务实现（<b>同 JVM 本地试调</b>，绕过网络栈，
+        适合联调排查与实现验证）。参数按方法签名声明的类型解析 JSON。业务异常会原样返回消息。</p>
+      <section class="panel">
+        <h2>发起试调</h2>
+        <div class="row">
+          <select id="testService" style="flex:2"></select>
+          <button onclick="loadMethods()">加载方法</button>
+        </div>
+        <div class="row">
+          <select id="testMethod" style="flex:2" onchange="renderParams()"></select>
+          <span class="muted" id="testSignature"></span>
+        </div>
+        <div id="testParams"></div>
+        <div class="row">
+          <button onclick="runInvoke()">执行调用</button>
+          <span id="testMsg" class="muted"></span>
+        </div>
+        <h2 style="margin-top:16px">结果</h2>
+        <pre id="testResult" style="background:#f6f8fa;border:1px solid #e4e7eb;border-radius:6px;padding:10px;min-height:48px;font-size:12.5px;white-space:pre-wrap">选择服务并加载方法后执行</pre>
+      </section>
+    </div>
   </main>
 </div>
 
@@ -199,6 +230,80 @@ function fillRuleServices() {
   if (current && lastServices.some(s => s.serviceKey === current)) sel.value = current;
   if (!sel.onchange) sel.onchange = updateRuleTarget;
   updateRuleTarget();
+
+  const test = document.getElementById('testService');
+  const cur2 = test.value;
+  test.innerHTML = lastServices.map(s =>
+    `<option value="${esc(s.serviceKey)}">${esc(s.serviceKey)}</option>`).join('');
+  if (cur2 && lastServices.some(s => s.serviceKey === cur2)) test.value = cur2;
+}
+
+/* ---- service test page ---- */
+let testMethods = [];
+
+async function loadMethods() {
+  const serviceKey = document.getElementById('testService').value;
+  if (!serviceKey) return;
+  try {
+    testMethods = await (await fetch('/api/methods?serviceKey=' + encodeURIComponent(serviceKey))).json();
+  } catch { testMethods = []; }
+  document.getElementById('testMethod').innerHTML = testMethods.map((m, i) => {
+    const params = m.parameterTypes.map(shortType).join(', ');
+    return `<option value="${i}">${esc(m.name)}(${esc(params)})</option>`;
+  }).join('') || '<option value="-1">（无方法或该服务无 admin 端点实例）</option>';
+  renderParams();
+}
+
+function shortType(t) {
+  return t.replace(/^java\.lang\./, '').replace(/^java\.util\./, 'util.');
+}
+
+function renderParams() {
+  const idx = parseInt(document.getElementById('testMethod').value);
+  const m = testMethods[idx];
+  const box = document.getElementById('testParams');
+  const sig = document.getElementById('testSignature');
+  if (!m) { box.innerHTML = ''; sig.textContent = ''; return; }
+  sig.textContent = m.returnType ? shortType(m.returnType) : 'void';
+  box.innerHTML = m.parameterTypes.map((t, i) =>
+    `<div class="row"><span class="muted" style="flex:none;width:60px">arg${i}</span>
+     <input type="text" id="testArg${i}" placeholder="${esc(shortType(t))} 的 JSON 值，如 ${esc(jsonHint(t))}"></div>`
+  ).join('') || '<div class="hint" style="margin:8px 0 0">无参数方法，直接执行。</div>';
+}
+
+function jsonHint(type) {
+  if (type === 'int' || type === 'long' || type === 'short' || type === 'byte') return '42';
+  if (type === 'double' || type === 'float') return '3.14';
+  if (type === 'boolean') return 'true';
+  if (type === 'java.lang.String') return '"hello"';
+  return '{}';
+}
+
+async function runInvoke() {
+  const idx = parseInt(document.getElementById('testMethod').value);
+  const m = testMethods[idx];
+  if (!m) return;
+  const args = [];
+  for (let i = 0; i < m.parameterTypes.length; i++) {
+    args.push(document.getElementById('testArg' + i).value);
+  }
+  const out = document.getElementById('testResult');
+  const msg = document.getElementById('testMsg');
+  msg.textContent = '调用中…';
+  try {
+    const resp = await fetch('/api/invoke', {method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({serviceKey: document.getElementById('testService').value,
+                            method: m.name, args})});
+    const body = await resp.json();
+    out.textContent = JSON.stringify(body, null, 2);
+    msg.className = body.ok ? 'ok' : 'err';
+    msg.textContent = body.ok ? '调用成功' : '调用失败（业务异常或参数错误）';
+  } catch (e) {
+    out.textContent = String(e);
+    msg.className = 'err';
+    msg.textContent = '请求失败';
+  }
 }
 
 /* mirrors XrpcConstants.ruleDataId: ':' -> '.', others illegal -> '_' */
@@ -275,6 +380,18 @@ function renderOverview() {
     return `<tr><td>${esc(s.serviceKey)}</td><td>${s.instances.length}</td>
       <td>${ok ? `<span class="pill CLOSED">${ok} 可达</span>` : '<span class="muted">均未开启</span>'}</td></tr>`;
   }).join('') || '<tr><td colspan="3" class="muted">注册中心无服务</td></tr>';
+
+  const refRows = [];
+  for (const i of lastStatus) {
+    if (!i.reachable) continue;
+    for (const r of (i.references || [])) {
+      refRows.push(`<tr><td>${esc(i.instanceId)}</td><td>${esc(r.serviceKey)}</td>
+        <td>${r.instanceCount}</td>
+        <td>${r.restoredFromSnapshot ? '<span class="pill HALF_OPEN">快照</span>' : '<span class="pill CLOSED">实时</span>'}</td></tr>`);
+    }
+  }
+  document.querySelector('#refsTable tbody').innerHTML =
+    refRows.join('') || '<tr><td colspan="4" class="muted">暂无引用上报（consumer 侧引用并开启 admin 端点的实例会显示在这里）</td></tr>';
 }
 
 async function drain(host, rpcPort) {

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report-3.0.xsd" version="3.0" name="com.xrpc.core.GovernanceFilterTest" time="0.076" tests="5" errors="0" skipped="0" failures="0">
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report-3.0.xsd" version="3.0" name="com.xrpc.core.GovernanceFilterTest" time="0.058" tests="5" errors="0" skipped="0" failures="0">
   <properties>
     <property name="socksProxyHost" value="127.0.0.1"/>
     <property name="http.proxyHost" value="127.0.0.1"/>
@@ -16,7 +16,7 @@
     <property name="sun.java.launcher" value="SUN_STANDARD"/>
     <property name="user.country" value="CN"/>
     <property name="sun.boot.library.path" value="/Users/hongzhi/tools/jdk-21.0.10+7/Contents/Home/lib"/>
-    <property name="sun.java.command" value="/Users/hongzhi/workspace/xrpc/xrpc-core/target/surefire/surefirebooter-20261123170420435_18.jar /Users/hongzhi/workspace/xrpc/xrpc-core/target/surefire 2026-11-23T17-04-17_518-jvmRun1 surefire-20261123170420435_16tmp surefire_4-20261123170420435_17tmp"/>
+    <property name="sun.java.command" value="/Users/hongzhi/workspace/xrpc/xrpc-core/target/surefire/surefirebooter-20261123171440216_18.jar /Users/hongzhi/workspace/xrpc/xrpc-core/target/surefire 2026-11-23T17-14-37_293-jvmRun1 surefire-20261123171440216_16tmp surefire_4-20261123171440216_17tmp"/>
     <property name="http.nonProxyHosts" value="127.0.0.1|192.168.0.0/16|*.192.168.0.0/16|10.0.0.0/8|*.10.0.0.0/8|172.16.0.0/12|*.172.16.0.0/12|localhost|*.localhost|local|*.local|crashlytics.com|*.crashlytics.com|&lt;local&gt;|*.&lt;local&gt;"/>
     <property name="jdk.debug" value="release"/>
     <property name="surefire.test.class.path" value="/Users/hongzhi/workspace/xrpc/xrpc-core/target/test-classes:/Users/hongzhi/workspace/xrpc/xrpc-core/target/classes:/Users/hongzhi/workspace/xrpc/xrpc-api/target/xrpc-api-0.1.0-SNAPSHOT.jar:/Users/hongzhi/workspace/xrpc/xrpc-common/target/xrpc-common-0.1.0-SNAPSHOT.jar:/Users/hongzhi/workspace/xrpc/xrpc-remoting/target/xrpc-remoting-0.1.0-SNAPSHOT.jar:/Users/hongzhi/.m2/repository/io/netty/netty-handler/4.1.115.Final/netty-handler-4.1.115.Final.jar:/Users/hongzhi/.m2/repository/io/netty/netty-common/4.1.115.Final/netty-common-4.1.115.Final.jar:/Users/hongzhi/.m2/repository/io/netty/netty-resolver/4.1.115.Final/netty-resolver-4.1.115.Final.jar:/Users/hongzhi/.m2/repository/io/netty/netty-buffer/4.1.115.Final/netty-buffer-4.1.115.Final.jar:/Users/hongzhi/.m2/repository/io/netty/netty-transport/4.1.115.Final/netty-transport-4.1.115.Final.jar:/Users/hongzhi/.m2/repository/io/netty/netty-transport-native-unix-common/4.1.115.Final/netty-transport-native-unix-common-4.1.115.Final.jar:/Users/hongzhi/.m2/repository/io/netty/netty-codec/4.1.115.Final/netty-codec-4.1.115.Final.jar:/Users/hongzhi/.m2/repository/io/netty/netty-transport-native-epoll/4.1.115.Final/netty-transport-native-epoll-4.1.115.Final-linux-x86_64.jar:/Users/hongzhi/.m2/repository/io/netty/netty-transport-classes-epoll/4.1.115.Final/netty-transport-classes-epoll-4.1.115.Final.jar:/Users/hongzhi/workspace/xrpc/xrpc-cluster/target/xrpc-cluster-0.1.0-SNAPSHOT.jar:/Users/hongzhi/workspace/xrpc/xrpc-registry/xrpc-registry-memory/target/xrpc-registry-memory-0.1.0-SNAPSHOT.jar:/Users/hongzhi/workspace/xrpc/xrpc-protocol/xrpc-serde-hessian/target/xrpc-serde-hessian-0.1.0-SNAPSHOT.jar:/Users/hongzhi/.m2/repository/com/caucho/hessian/4.0.66/hessian-4.0.66.jar:/Users/hongzhi/.m2/repository/com/fasterxml/jackson/core/jackson-databind/2.18.1/jackson-databind-2.18.1.jar:/Users/hongzhi/.m2/repository/com/fasterxml/jackson/core/jackson-annotations/2.18.1/jackson-annotations-2.18.1.jar:/Users/hongzhi/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.18.1/jackson-core-2.18.1.jar:/Users/hongzhi/workspace/xrpc/xrpc-protocol/xrpc-serde-json/target/xrpc-serde-json-0.1.0-SNAPSHOT.jar:/Users/hongzhi/.m2/repository/org/slf4j/slf4j-api/2.0.16/slf4j-api-2.0.16.jar:/Users/hongzhi/.m2/repository/org/junit/jupiter/junit-jupiter/5.11.3/junit-jupiter-5.11.3.jar:/Users/hongzhi/.m2/repository/org/junit/jupiter/junit-jupiter-api/5.11.3/junit-jupiter-api-5.11.3.jar:/Users/hongzhi/.m2/repository/org/opentest4j/opentest4j/1.3.0/opentest4j-1.3.0.jar:/Users/hongzhi/.m2/repository/org/junit/platform/junit-platform-commons/1.11.3/junit-platform-commons-1.11.3.jar:/Users/hongzhi/.m2/repository/org/apiguardian/apiguardian-api/1.1.2/apiguardian-api-1.1.2.jar:/Users/hongzhi/.m2/repository/org/junit/jupiter/junit-jupiter-params/5.11.3/junit-jupiter-params-5.11.3.jar:/Users/hongzhi/.m2/repository/org/junit/jupiter/junit-jupiter-engine/5.11.3/junit-jupiter-engine-5.11.3.jar:/Users/hongzhi/.m2/repository/org/junit/platform/junit-platform-engine/1.11.3/junit-platform-engine-1.11.3.jar:"/>
@@ -34,7 +34,7 @@
     <property name="java.vm.specification.vendor" value="Oracle Corporation"/>
     <property name="java.specification.name" value="Java Platform API Specification"/>
     <property name="apple.awt.application.name" value="ForkedBooter"/>
-    <property name="surefire.real.class.path" value="/Users/hongzhi/workspace/xrpc/xrpc-core/target/surefire/surefirebooter-20261123170420435_18.jar"/>
+    <property name="surefire.real.class.path" value="/Users/hongzhi/workspace/xrpc/xrpc-core/target/surefire/surefirebooter-20261123171440216_18.jar"/>
     <property name="user.script" value="Hans"/>
     <property name="sun.management.compiler" value="HotSpot 64-Bit Tiered Compilers"/>
     <property name="ftp.nonProxyHosts" value="127.0.0.1|192.168.0.0/16|*.192.168.0.0/16|10.0.0.0/8|*.10.0.0.0/8|172.16.0.0/12|*.172.16.0.0/12|localhost|*.localhost|local|*.local|crashlytics.com|*.crashlytics.com|&lt;local&gt;|*.&lt;local&gt;"/>
@@ -66,9 +66,9 @@
     <property name="java.class.version" value="65.0"/>
     <property name="http.proxyPort" value="7897"/>
   </properties>
-  <testcase name="traceIdFlowsConsumerToProvider" classname="com.xrpc.core.GovernanceFilterTest" time="0.021"/>
+  <testcase name="traceIdFlowsConsumerToProvider" classname="com.xrpc.core.GovernanceFilterTest" time="0.012"/>
   <testcase name="circuitBreakerFailsFastWhenOpen" classname="com.xrpc.core.GovernanceFilterTest" time="0.006"/>
-  <testcase name="bizExceptionStillPropagatesWithFiltersActive" classname="com.xrpc.core.GovernanceFilterTest" time="0.014"/>
-  <testcase name="tokenAuthRejectsStrangersAndAcceptsHolders" classname="com.xrpc.core.GovernanceFilterTest" time="0.007"/>
-  <testcase name="rateLimitHotUpdateEnforcesBudget" classname="com.xrpc.core.GovernanceFilterTest" time="0.024"/>
+  <testcase name="bizExceptionStillPropagatesWithFiltersActive" classname="com.xrpc.core.GovernanceFilterTest" time="0.009"/>
+  <testcase name="tokenAuthRejectsStrangersAndAcceptsHolders" classname="com.xrpc.core.GovernanceFilterTest" time="0.008"/>
+  <testcase name="rateLimitHotUpdateEnforcesBudget" classname="com.xrpc.core.GovernanceFilterTest" time="0.021"/>
 </testsuite>

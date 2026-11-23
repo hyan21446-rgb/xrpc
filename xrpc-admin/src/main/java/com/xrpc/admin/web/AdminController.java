@@ -74,4 +74,31 @@ public class AdminController {
         ruleStore.publish(update.dataId(), update.content());
         return "{\"ok\":true}";
     }
+
+    /** Service-test: method list of a service (from its first admin-capable instance). */
+    @GetMapping("/methods")
+    public String methods(@RequestParam("serviceKey") String serviceKey) {
+        return inspector.listServices().stream()
+                .filter(s -> s.serviceKey().equals(serviceKey))
+                .flatMap(s -> s.instances().stream())
+                .filter(i -> i.adminPort() > 0)
+                .findFirst()
+                .map(i -> probe.methods(i, serviceKey))
+                .orElse("[]");
+    }
+
+    public record InvokeRequest(String serviceKey, String method, List<String> args) {
+    }
+
+    /** Service-test: invoke on the first admin-capable instance of the service. */
+    @PostMapping("/invoke")
+    public String invoke(@RequestBody InvokeRequest request) {
+        return inspector.listServices().stream()
+                .filter(s -> s.serviceKey().equals(request.serviceKey()))
+                .flatMap(s -> s.instances().stream())
+                .filter(i -> i.adminPort() > 0)
+                .findFirst()
+                .map(i -> probe.invoke(i, request.serviceKey(), request.method(), request.args()))
+                .orElse("{\"ok\":false,\"error\":\"no admin-capable instance for this service\"}");
+    }
 }

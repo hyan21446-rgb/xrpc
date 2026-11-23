@@ -35,6 +35,10 @@ public final class XrpcBootstrap implements AutoCloseable {
 
     private static final Logger log = LoggerFactory.getLogger(XrpcBootstrap.class);
 
+    /** Shared JSON mapper for admin/service-test argument deserialization. */
+    private static final com.fasterxml.jackson.databind.ObjectMapper ADMIN_JSON =
+            new com.fasterxml.jackson.databind.ObjectMapper();
+
     private final XrpcSettings settings;
     private final Registry registry;
     private final com.xrpc.api.extension.DynamicConfig dynamicConfig;
@@ -269,6 +273,58 @@ public final class XrpcBootstrap implements AutoCloseable {
 
     public List<String> exportedServiceKeys() {
         return exported.stream().map(ExportedService::serviceKey).toList();
+    }
+
+    /**
+     * Method-level view of an exported service for the admin console
+     * (service-test page renders the signature list).
+     */
+    public List<java.util.Map<String, Object>> exportedMethods(String serviceKey) {
+        com.xrpc.core.server.ServiceRepository.ServiceEntry entry = repository.find(serviceKey);
+        if (entry == null) {
+            return List.of();
+        }
+        return entry.methods().values().stream().map(me -> {
+            java.lang.reflect.Method m = me.method();
+            java.util.Map<String, Object> out = new java.util.LinkedHashMap<>();
+            out.put("name", m.getName());
+            out.put("parameterTypes", java.util.Arrays.stream(m.getParameterTypes())
+                    .map(Class::getName).toList());
+            out.put("returnType", m.getReturnType().getName());
+            out.put("idempotent", me.idempotent());
+            return out;
+        }).toList();
+    }
+
+    /**
+     * Service test: invoke an exported method in this JVM (bypasses the wire;
+     * verifies the implementation). Args arrive as JSON strings and are
+     * deserialized against the method's declared parameter types.
+     */
+    public Object invokeExported(String serviceKey, String methodName, java.util.List<String> argsJson)
+            throws Exception {
+        com.xrpc.core.server.ServiceRepository.ServiceEntry entry = repository.find(serviceKey);
+        if (entry == null) {
+            throw new IllegalArgumentException("service not exported: " + serviceKey);
+        }
+        com.xrpc.core.server.ServiceRepository.MethodEntry me = entry.methods().values().stream()
+                .filter(m -> m.method().getName().equals(methodName)
+                        && m.method().getParameterCount() == argsJson.size())
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "method not found: " + methodName + "/" + argsJson.size() + " args"));
+        java.lang.reflect.Method method = me.method();
+        Object[] args = new Object[argsJson.size()];
+        Class<?>[] types = method.getParameterTypes();
+        for (int i = 0; i < argsJson.size(); i++) {
+            args[i] = ADMIN_JSON.readValue(argsJson.get(i), types[i]);
+        }
+        try {
+            return method.invoke(entry.impl(), args);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            Throwable cause = e.getCause() == null ? e : e.getCause();
+            throw cause instanceof Exception ex ? ex : e;
+        }
     }
 
     public List<ReferenceView> referenceViews() {

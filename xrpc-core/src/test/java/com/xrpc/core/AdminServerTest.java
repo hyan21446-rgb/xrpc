@@ -30,6 +30,17 @@ class AdminServerTest {
         }
     }
 
+    interface MathService {
+        int add(int a, int b);
+    }
+
+    static class MathServiceImpl implements MathService {
+        @Override
+        public int add(int a, int b) {
+            return a + b;
+        }
+    }
+
     @Test
     void exposesInfoBreakersAndDrain() throws Exception {
         InMemoryRegistry registry = new InMemoryRegistry();
@@ -61,6 +72,35 @@ class AdminServerTest {
         }
     }
 
+    @Test
+    void serviceTestListsMethodsAndInvokesLocally() throws Exception {
+        InMemoryRegistry registry = new InMemoryRegistry();
+        try (XrpcBootstrap bootstrap = XrpcBootstrap.start(
+                XrpcSettings.builder().serverPort(0).adminPort(18093).build(), registry)) {
+            bootstrap.export(MathService.class, new MathServiceImpl(), "", "1.0.0");
+            HttpClient http = HTTP;
+            String base = "http://127.0.0.1:" + bootstrap.adminPort() + "/xrpc/admin/";
+            String serviceKey = MathService.class.getName() + ":1.0.0";
+
+            // method list with signatures
+            String methods = get(http, base + "methods?serviceKey=" + serviceKey);
+            assertTrue(methods.contains("\"name\":\"add\""));
+            assertTrue(methods.contains("int"));
+
+            // invoke: JSON args deserialized against declared parameter types
+            String invoke = post(http, base + "invoke",
+                    "{\"serviceKey\":\"" + serviceKey + "\",\"method\":\"add\",\"args\":[20,22]}");
+            assertTrue(invoke.contains("\"ok\":true"));
+            assertTrue(invoke.contains("\"result\":42"));
+
+            // unknown method surfaces a structured error, not a 500
+            String bad = post(http, base + "invoke",
+                    "{\"serviceKey\":\"" + serviceKey + "\",\"method\":\"nope\",\"args\":[]}");
+            assertTrue(bad.contains("\"ok\":false"));
+            assertTrue(bad.contains("not found"));
+        }
+    }
+
     private static int status(HttpClient http, String url) throws Exception {
         return http.send(HttpRequest.newBuilder(URI.create(url)).GET().build(),
                 HttpResponse.BodyHandlers.ofString()).statusCode();
@@ -77,8 +117,13 @@ class AdminServerTest {
     }
 
     private static String post(HttpClient http, String url) throws Exception {
+        return post(http, url, "");
+    }
+
+    private static String post(HttpClient http, String url, String body) throws Exception {
         return http.send(HttpRequest.newBuilder(URI.create(url))
-                        .POST(HttpRequest.BodyPublishers.ofString("")).build(),
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(body)).build(),
                 HttpResponse.BodyHandlers.ofString()).body();
     }
 }

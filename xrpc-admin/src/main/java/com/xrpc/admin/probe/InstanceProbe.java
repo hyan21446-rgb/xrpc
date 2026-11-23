@@ -25,6 +25,7 @@ public class InstanceProbe {
 
     public record InstanceStatus(String instanceId, String host, int adminPort,
                                  String application, Map<String, String> breakers,
+                                 java.util.List<java.util.Map<String, Object>> references,
                                  String error) {
 
         public boolean reachable() {
@@ -35,7 +36,7 @@ public class InstanceProbe {
     public CompletableFuture<InstanceStatus> probe(InstanceView instance) {
         if (instance.adminPort() == 0) {
             return CompletableFuture.completedFuture(new InstanceStatus(
-                    instance.instanceId(), instance.host(), 0, "", Map.of(),
+                    instance.instanceId(), instance.host(), 0, "", Map.of(), java.util.List.of(),
                     "admin endpoint disabled (xrpc.admin-port=0)"));
         }
         String base = "http://" + instance.host() + ":" + instance.adminPort() + "/xrpc/admin/";
@@ -44,10 +45,58 @@ public class InstanceProbe {
                     String app = info.path("application").asText("");
                     Map<String, String> states = new java.util.LinkedHashMap<>();
                     breakers.fields().forEachRemaining(e -> states.put(e.getKey(), e.getValue().asText()));
+                    java.util.List<java.util.Map<String, Object>> refs = new java.util.ArrayList<>();
+                    info.path("references").forEach(r -> {
+                        java.util.Map<String, Object> ref = new java.util.LinkedHashMap<>();
+                        ref.put("serviceKey", r.path("serviceKey").asText());
+                        ref.put("instanceCount", r.path("instanceCount").asInt());
+                        ref.put("restoredFromSnapshot", r.path("restoredFromSnapshot").asBoolean());
+                        refs.add(ref);
+                    });
                     return new InstanceStatus(instance.instanceId(), instance.host(),
-                            instance.adminPort(), app, states, null);
+                            instance.adminPort(), app, states, refs, null);
                 }).exceptionally(ex -> new InstanceStatus(instance.instanceId(), instance.host(),
-                instance.adminPort(), "", Map.of(), rootMessage(ex)));
+                instance.adminPort(), "", Map.of(), java.util.List.of(), rootMessage(ex)));
+    }
+
+    /** Forward GET /methods of one instance (service-test page). */
+    public String methods(InstanceView instance, String serviceKey) {
+        if (instance.adminPort() == 0) {
+            return "[]";
+        }
+        try {
+            HttpRequest request = HttpRequest.newBuilder(URI.create(
+                            "http://" + instance.host() + ":" + instance.adminPort()
+                                    + "/xrpc/admin/methods?serviceKey=" + java.net.URLEncoder
+                                    .encode(serviceKey, java.nio.charset.StandardCharsets.UTF_8)))
+                    .timeout(Duration.ofSeconds(3)).GET().build();
+            return http.send(request, HttpResponse.BodyHandlers.ofString()).body();
+        } catch (Exception e) {
+            return "[]";
+        }
+    }
+
+    /** Forward POST /invoke of one instance (service-test execution). */
+    public String invoke(InstanceView instance, String serviceKey, String method, java.util.List<String> args) {
+        if (instance.adminPort() == 0) {
+            return "{\"ok\":false,\"error\":\"admin endpoint disabled\"}";
+        }
+        try {
+            com.fasterxml.jackson.databind.node.ObjectNode body =
+                    new com.fasterxml.jackson.databind.ObjectMapper().createObjectNode();
+            body.put("serviceKey", serviceKey).put("method", method);
+            com.fasterxml.jackson.databind.node.ArrayNode arr = body.putArray("args");
+            args.forEach(arr::add);
+            HttpRequest request = HttpRequest.newBuilder(URI.create(
+                            "http://" + instance.host() + ":" + instance.adminPort() + "/xrpc/admin/invoke"))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
+                    .timeout(Duration.ofSeconds(10))
+                    .build();
+            return http.send(request, HttpResponse.BodyHandlers.ofString()).body();
+        } catch (Exception e) {
+            return "{\"ok\":false,\"error\":\"" + rootMessage(e) + "\"}";
+        }
     }
 
     /** POST /drain to one instance: manual graceful-offline lever. */
