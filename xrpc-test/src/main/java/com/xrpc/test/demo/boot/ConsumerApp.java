@@ -18,7 +18,8 @@ import org.springframework.context.annotation.Import;
  *     -Dexec.args="--spring.profiles.active=consumer"
  * </pre>
  */
-@SpringBootApplication
+// same rationale as ProviderApp: keep the sibling app class out of scanning
+@SpringBootApplication(scanBasePackages = "com.xrpc.test.demo.boot.isolated")
 @Import(ConsumerApp.DemoRunner.class)
 public class ConsumerApp {
 
@@ -31,9 +32,17 @@ public class ConsumerApp {
 
         @Override
         public void run(String... args) {
+            int ok = 0, rejected = 0;
             for (int i = 1; i <= 10; i++) {
-                log.info("call #{} -> {}", i, echoService.echo("hello-" + i));
+                try {
+                    log.info("call #{} -> {}", i, echoService.echo("hello-" + i));
+                    ok++;
+                } catch (Exception e) {
+                    log.warn("call #{} rejected: {}", i, e.getMessage());
+                    rejected++;
+                }
             }
+            log.info("burst summary: {} ok, {} rejected", ok, rejected);
             try {
                 echoService.risky("boom");
             } catch (XrpcBizException e) {

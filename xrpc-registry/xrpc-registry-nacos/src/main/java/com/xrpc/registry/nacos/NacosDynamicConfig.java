@@ -20,6 +20,8 @@ public class NacosDynamicConfig implements DynamicConfig {
     private final ConfigService configService;
     private final ConcurrentHashMap<String, String> snapshots = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<ConfigListener, Listener> nacosListeners = new ConcurrentHashMap<>();
+    /** Keeps polled get() snapshots fresh across processes: push updates the cache. */
+    private final ConcurrentHashMap<String, Listener> snapshotListeners = new ConcurrentHashMap<>();
 
     public NacosDynamicConfig(String serverAddress) throws NacosException {
         Properties props = new Properties();
@@ -29,14 +31,40 @@ public class NacosDynamicConfig implements DynamicConfig {
 
     @Override
     public String get(String dataId, String group, long timeoutMillis) throws Exception {
-        String cached = snapshots.get(key(dataId, group));
+        String k = key(dataId, group);
+        String cached = snapshots.get(k);
         if (cached != null) {
             return cached;
         }
         String remote = configService.getConfig(dataId, group, timeoutMillis);
         if (remote != null) {
-            snapshots.put(key(dataId, group), remote);
+            snapshots.put(k, remote);
         }
+        // a polled dataId also gets a push subscription, so snapshots written by
+        // OTHER processes (e.g. the admin console) reach this one without restart
+        snapshotListeners.computeIfAbsent(k, x -> {
+            Listener listener = new Listener() {
+                @Override
+                public Executor getExecutor() {
+                    return null; // notify on nacos client thread
+                }
+
+                @Override
+                public void receiveConfigInfo(String configInfo) {
+                    if (configInfo == null) {
+                        snapshots.remove(k);
+                    } else {
+                        snapshots.put(k, configInfo);
+                    }
+                }
+            };
+            try {
+                configService.addListener(dataId, group, listener);
+            } catch (NacosException e) {
+                throw new IllegalStateException("snapshot push subscription failed for " + dataId, e);
+            }
+            return listener;
+        });
         return remote;
     }
 

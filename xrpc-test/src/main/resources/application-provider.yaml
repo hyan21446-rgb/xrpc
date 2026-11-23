@@ -8,6 +8,7 @@ xrpc:
   registry-address: 127.0.0.1:8848
   port: 20881                # provider RPC 监听端口
   admin-port: 18091          # 内建 admin 端点(控制台轮询)
+  rate-limit-enabled: true   # 演示: 控制台发布限流规则即刻生效
   timeout-millis: 1000
 
 logging:

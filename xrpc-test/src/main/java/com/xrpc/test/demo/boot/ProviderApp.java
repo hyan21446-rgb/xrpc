@@ -12,7 +12,11 @@ import org.springframework.context.annotation.Import;
  *     -Dexec.args="--spring.profiles.active=provider"
  * </pre>
  */
-@SpringBootApplication
+// scanBasePackages points at an empty package ON PURPOSE: the sibling ConsumerApp
+// is itself an @Configuration (via @SpringBootApplication) and would otherwise be
+// picked up by component scanning, importing its DemoRunner into this process.
+// All beans here come from the explicit @Import + starter auto-configuration.
+@SpringBootApplication(scanBasePackages = "com.xrpc.test.demo.boot.isolated")
 @Import(BootEchoServiceImpl.class)
 public class ProviderApp {
 

@@ -56,9 +56,9 @@
 
   textarea { width: 100%; height: 150px; font-family: ui-monospace, monospace; font-size: 13px;
              border: 1px solid #d0d7de; border-radius: 6px; padding: 8px; }
-  .row { display: flex; gap: 8px; margin-top: 8px; }
-  input[type=text] { flex: 1; padding: 6px 10px; border: 1px solid #d0d7de;
-                     border-radius: 6px; font-size: 13px; }
+  .row { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+  input[type=text], select { padding: 6px 10px; border: 1px solid #d0d7de;
+                     border-radius: 6px; font-size: 13px; background: #fff; }
   button { padding: 6px 16px; border: 0; border-radius: 6px; background: #2563eb; color: #fff;
            cursor: pointer; font-size: 13px; }
   button.warn { background: #c5221f; }
@@ -129,17 +129,23 @@
         发布后各实例监听器<b>立即热更生效</b>，无需重启。</p>
       <section class="panel">
         <h2>规则编辑与发布</h2>
-        <div class="row"><input id="dataId" type="text" placeholder="dataId，如 xrpc.ratelimit.com.acme.Foo.1.0.0">
-          <button onclick="loadRule()">读取</button></div>
-        <textarea id="ruleText" placeholder="规则内容，如 default=100 或 failure-rate=50 min-calls=20"></textarea>
+        <div class="row">
+          <select id="ruleService" style="flex:2"></select>
+          <select id="ruleType" style="flex:1">
+            <option value="xrpc.ratelimit.">限流（provider 侧）</option>
+            <option value="xrpc.circuitbreaker.">熔断（consumer 侧）</option>
+            <option value="xrpc.router.">路由灰度（consumer 侧）</option>
+          </select>
+          <button onclick="loadRule()">读取当前规则</button>
+        </div>
+        <div class="hint" style="margin:8px 0 0">dataId：<code id="ruleDataId">选择服务后自动生成</code></div>
+        <textarea id="ruleText" placeholder="规则内容"></textarea>
         <div class="row"><button onclick="publishRule()">发布（立即热更到全部实例）</button>
           <span id="ruleMsg" class="muted"></span></div>
         <div class="hint">
-          dataId 前缀即规则类型：<code>xrpc.ratelimit.</code> 限流（provider 侧，需开启 <code>xrpc.rate-limit-enabled</code>）·
-          <code>xrpc.circuitbreaker.</code> 熔断（consumer 侧）·
-          <code>xrpc.router.</code> 路由灰度。<br>
-          限流语法：<code>方法名=每秒配额</code>，<code>default=50</code> 兜底；
-          熔断语法：<code>failure-rate=50 min-calls=20 open-ms=10000 window-ms=20000</code>。
+          限流语法：<code>方法名=每秒配额</code>（<code>default=50</code> 兜底，需服务开启 <code>xrpc.rate-limit-enabled</code>）；
+          熔断语法：<code>failure-rate=50 min-calls=20 open-ms=10000 window-ms=20000</code>；
+          路由语法：<code>when => then</code> 多行按序叠加，详见接入指南。
         </div>
       </section>
     </div>
@@ -174,8 +180,53 @@ async function loadServices() {
   }
   document.querySelector('#services tbody').innerHTML =
     rows.join('') || '<tr><td colspan="5" class="muted">注册中心无服务</td></tr>';
+  fillRuleServices();
   renderOverview();
 }
+
+/* ---- rule editor: service/type dropdowns compose the dataId ---- */
+const RULE_PLACEHOLDERS = {
+  'xrpc.ratelimit.': 'default=50\n# 或按方法: echo=10 risky=2',
+  'xrpc.circuitbreaker.': 'failure-rate=50 min-calls=20 open-ms=10000 window-ms=20000',
+  'xrpc.router.': '# when => then，多行按序叠加\nmethod=echo => host=10.0.0.*'
+};
+
+function fillRuleServices() {
+  const sel = document.getElementById('ruleService');
+  const current = sel.value;
+  sel.innerHTML = lastServices.map(s =>
+    `<option value="${esc(s.serviceKey)}">${esc(s.serviceKey)} (${s.instances.length} 实例)</option>`).join('');
+  if (current && lastServices.some(s => s.serviceKey === current)) sel.value = current;
+  if (!sel.onchange) sel.onchange = updateRuleTarget;
+  updateRuleTarget();
+}
+
+/* mirrors XrpcConstants.ruleDataId: ':' -> '.', others illegal -> '_' */
+function normalizeKey(serviceKey) {
+  return serviceKey.replace(/:/g, '.').replace(/[^\w.\-]/g, '_');
+}
+
+function updateRuleTarget() {
+  const serviceKey = document.getElementById('ruleService').value;
+  const type = document.getElementById('ruleType').value;
+  document.getElementById('ruleDataId').textContent =
+    serviceKey ? type + normalizeKey(serviceKey) : '选择服务后自动生成';
+  document.getElementById('ruleText').placeholder = RULE_PLACEHOLDERS[type] || '';
+  document.getElementById('ruleMsg').textContent = '';
+}
+
+async function loadRule() {
+  const dataId = document.getElementById('ruleDataId').textContent;
+  if (!dataId || dataId === '选择服务后自动生成') return;
+  document.getElementById('ruleText').value = await (await
+    fetch('/api/rule?dataId=' + encodeURIComponent(dataId))).text();
+  document.getElementById('ruleMsg').textContent = '';
+}
+
+async function publishRule() {
+  const dataId = document.getElementById('ruleDataId').textContent;
+  const content = document.getElementById('ruleText').value;
+  if (!dataId || dataId === '选择服务后自动生成') return;
 
 async function loadStatus() {
   try { lastStatus = await (await fetch('/api/status')).json(); } catch { return; }
@@ -228,27 +279,8 @@ async function drain(host, rpcPort) {
   loadServices();
 }
 
-async function loadRule() {
-  const dataId = document.getElementById('dataId').value.trim();
-  if (!dataId) return;
-  document.getElementById('ruleText').value = await (await
-    fetch('/api/rule?dataId=' + encodeURIComponent(dataId))).text();
-  document.getElementById('ruleMsg').textContent = '';
-}
-
-async function publishRule() {
-  const dataId = document.getElementById('dataId').value.trim();
-  const content = document.getElementById('ruleText').value;
-  if (!dataId) return;
-  const resp = await fetch('/api/rule', {method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({dataId, content})});
-  const msg = document.getElementById('ruleMsg');
-  msg.className = resp.ok ? 'ok' : 'err';
-  msg.textContent = resp.ok ? '已发布，实例侧监听器将热更生效' : '发布失败：' + await resp.text();
-}
-
 loadServices(); loadStatus();
+document.getElementById('ruleType').onchange = updateRuleTarget;
 setInterval(loadServices, 10000); setInterval(loadStatus, 10000);
 </script>
 </body>
