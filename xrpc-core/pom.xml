@@ -31,7 +31,7 @@
     </dependency>
     <dependency>
       <groupId>com.xrpc</groupId>
-      <artifactId>xrpc-registry</artifactId>
+      <artifactId>xrpc-registry-memory</artifactId>
     </dependency>
     <dependency>
       <groupId>com.xrpc</groupId>

@@ -11,15 +11,17 @@
 
   <artifactId>xrpc-registry</artifactId>
   <name>xrpc-registry</name>
+  <packaging>pom</packaging>
 
-  <dependencies>
-    <dependency>
-      <groupId>com.xrpc</groupId>
-      <artifactId>xrpc-api</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.slf4j</groupId>
-      <artifactId>slf4j-api</artifactId>
-    </dependency>
-  </dependencies>
+  <description>
+    Registry family: pluggable Registry SPI implementations behind the
+    @SPI("nacos") default. memory for local mode / tests, nacos and zookeeper
+    for real topologies. The Registry interface itself lives in xrpc-api.
+  </description>
+
+  <modules>
+    <module>xrpc-registry-memory</module>
+    <module>xrpc-registry-nacos</module>
+    <module>xrpc-registry-zookeeper</module>
+  </modules>
 </project>

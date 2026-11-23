@@ -5,7 +5,7 @@
   <modelVersion>4.0.0</modelVersion>
   <parent>
     <groupId>com.xrpc</groupId>
-    <artifactId>xrpc-parent</artifactId>
+    <artifactId>xrpc-registry</artifactId>
     <version>0.1.0-SNAPSHOT</version>
   </parent>
 
@@ -15,7 +15,7 @@
   <dependencies>
     <dependency>
       <groupId>com.xrpc</groupId>
-      <artifactId>xrpc-registry</artifactId>
+      <artifactId>xrpc-registry-memory</artifactId>
     </dependency>
     <dependency>
       <groupId>com.alibaba.nacos</groupId>

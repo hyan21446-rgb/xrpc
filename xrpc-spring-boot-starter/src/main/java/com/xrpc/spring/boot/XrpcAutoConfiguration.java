@@ -55,15 +55,17 @@ public class XrpcAutoConfiguration {
     private Registry buildRegistry(XrpcProperties props) throws Exception {
         return switch (props.getRegistryType()) {
             case "nacos" -> new NacosRegistry(props.getRegistryAddress());
+            case "zookeeper" -> new com.xrpc.registry.zookeeper.ZookeeperRegistry(props.getRegistryAddress());
             case "memory" -> new InMemoryRegistry();
             default -> throw new IllegalStateException(
-                    "unknown xrpc.registry-type '" + props.getRegistryType() + "' (memory|nacos)");
+                    "unknown xrpc.registry-type '" + props.getRegistryType() + "' (memory|nacos|zookeeper)");
         };
     }
 
     private com.xrpc.api.extension.DynamicConfig buildDynamicConfig(XrpcProperties props) throws Exception {
         return switch (props.getRegistryType()) {
             case "nacos" -> new NacosDynamicConfig(props.getRegistryAddress());
+            // zookeeper mode: rules via in-memory impl (pair with nacos when rules are needed)
             default -> new InMemoryDynamicConfig();
         };
     }

@@ -77,8 +77,10 @@ xrpc-remoting          # Netty：编解码、心跳、连接池、请求-响应�
 xrpc-protocol/         # 协议家族（serdeId 可插拔序列化实现）
   xrpc-serde-hessian   #   Hessian2（serde id=1，默认）
   xrpc-serde-json      #   JSON（serde id=3，Jackson，可读负载/跨语言友好）
-xrpc-registry          # Registry SPI + 内存实现
-xrpc-registry-nacos    # Nacos 注册 + Nacos 动态配置
+xrpc-registry/         # 注册中心家族（Registry SPI 实现可插拔）
+  xrpc-registry-memory #   内存实现（本地模式/测试）
+  xrpc-registry-nacos  #   Nacos（注册 + 动态配置二合一）
+  xrpc-registry-zookeeper # ZooKeeper（临时节点，会话断开自动剔除）
 xrpc-cluster           # LB、容错、路由链
 xrpc-core              # 组装：XrpcBootstrap、代理、Filter 链、治理组件
 xrpc-spring-boot-starter # 唯一依赖 Spring 的模块（Boot 3.x）

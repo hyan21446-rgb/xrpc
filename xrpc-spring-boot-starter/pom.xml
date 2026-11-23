@@ -22,6 +22,10 @@
       <artifactId>xrpc-registry-nacos</artifactId>
     </dependency>
     <dependency>
+      <groupId>com.xrpc</groupId>
+      <artifactId>xrpc-registry-zookeeper</artifactId>
+    </dependency>
+    <dependency>
       <groupId>io.micrometer</groupId>
       <artifactId>micrometer-core</artifactId>
       <version>1.14.2</version>
