@@ -165,13 +165,13 @@
 
 | 功能点 | 状态 | 说明 |
 |---|---|---|
-| 异步调用（CompletableFuture/Callback） | ❌ | |
-| 单向调用 | ❌ | |
-| 泛化调用 | ◐ | 控制台服务测试支持同 JVM 本地试调；走网络的泛化调用未做 |
+| 异步调用（CompletableFuture/Callback） | ✅ | `CompletableFuture<T>` 返回类型，治理链在虚拟线程执行；Callback 形态未提供 |
+| 单向调用 | ✅ | `@XrpcMethod(oneway=true)`，协议 `FLAG_ONEWAY`，不写回响应 |
+| 泛化调用 | ✅ | `GenericService.$invoke` + POJO↔Map，控制台可走网络远程试调 |
 | gRPC / Triple 兼容 | ❌ | |
-| 多协议共存 | ❌ | 多序列化可插拔，但单一传输协议 |
+| 多协议共存 | ✅ | xrpc 二进制 + HTTP/JSON 平行端口，serdeId 按请求头协商 |
 | SPI 扩展 / Filter 链 | ✅ | 七个扩展点 |
-| 服务网格 | ❌ | |
+| 服务网格 | ✅ | consumer mesh 模式 + 内置参考 sidecar（透明转发，无控制面） |
 | 元数据中心 | ◐ | 实例 admin 端点暴露方法签名；无独立元数据存储 |
 
 ### 清单外已实现
@@ -180,7 +180,7 @@
 
 ### 遗留清单
 
-TLS、多注册中心、自适应负载、异步/单向调用、网络泛化调用、SkyWalking 探针、内部 Maven deploy。
+TLS、多注册中心、自适应负载、Callback 形态异步、泛化调用的泛型擦除还原、sidecar 控制面（xDS/mTLS）、SkyWalking 探针、内部 Maven deploy。
 
 ---
 

@@ -15,7 +15,10 @@
 - **治理**：traceId 透传（MDC 日志关联）、滑动窗口限流（热更新）、半开熔断（热配置）、Token 鉴权、运行时打标（免重启改实例标签）
 - **韧性**：注册中心故障时本地快照降级、优雅上下线（注销 → 排空 inflight → 关服）
 - **可观测**：Micrometer 指标（`xrpc.calls`，service/method/side/outcome 标签）+ 实例内建 admin 端点（指标/熔断/方法/元数据）
-- **运维控制台**：独立部署的 `xrpc-admin`——服务拓扑、QPS/RT 趋势、熔断聚合、规则热更（路由表单化）、服务测试、应用依赖拓扑；动态打标与一键 drain 免重启
+- **调用形态**：同步 / `CompletableFuture` 异步（治理链在虚拟线程原样执行）/ `oneway` 单向（协议标志位，不写回响应）/ `GenericService` 泛化（无接口 jar，POJO↔Map）
+- **多协议共存**：xrpc 二进制 + HTTP/JSON 平行端口（同一 filter 链），serdeId 按请求头协商，两端配置不必一致
+- **服务网格**：consumer mesh 模式直连 sidecar + 内置参考 sidecar（透明转发、TagRouter + LB、body 字节原样转发）
+- **运维控制台**：独立部署的 `xrpc-admin`——服务拓扑、QPS/RT 趋势、熔断聚合、规则热更（路由表单化）、服务测试（本地试调/远程泛化）、应用依赖拓扑；动态打标与一键 drain 免重启
 - **配置优先级**：方法级（`@XrpcMethod`）> 接口级（`@XrpcReference`）> 应用级（settings/properties）
 
 ## 重试语义（对账/清算类业务必读）
@@ -48,6 +51,7 @@ xrpc:
   admin-port: 0                 # 可选：开启后可被运维控制台轮询/操作（仅内网）
   tags: ""                      # 可选：实例灰度标签，如 gray（逗号分隔多标签）
   weight: 0                     # 可选：加权 LB 的实例权重，0 = 默认 100
+  http-port: 0                  # 可选：额外 HTTP/JSON 协议端口，0 = 关闭
 ```
 
 ```java
@@ -86,7 +90,8 @@ xrpc-registry/         # 注册中心家族（Registry SPI 实现可插拔）
   xrpc-registry-nacos  #   Nacos（注册 + 动态配置二合一）
   xrpc-registry-zookeeper # ZooKeeper（临时节点，会话断开自动剔除）
 xrpc-cluster           # LB、容错、路由链
-xrpc-core              # 组装：XrpcBootstrap、代理、Filter 链、治理组件、内建 admin 端点
+xrpc-core              # 组装：XrpcBootstrap、代理、Filter 链、治理组件、内建 admin 端点、HTTP/JSON 协议
+xrpc-sidecar           # 参考服务网格 sidecar（透明转发 + TagRouter + LB）
 xrpc-spring-boot-starter # 唯一依赖 Spring 的库模块（Boot 3.x）
 xrpc-admin               # 独立运维控制台（Spring Boot，单页 UI 无构建链）
 xrpc-test                # starter 集成测试 + demo 进程
@@ -97,7 +102,7 @@ xrpc-test                # starter 集成测试 + demo 进程
 ## 测试与验收
 
 ```bash
-mvn install                     # 54 项测试全量回归
+mvn install                     # 65 项测试全量回归
 ./scripts/m1-failover.sh 40     # kill -9 故障验收（双进程）
 ./scripts/demo-springboot.sh    # Spring Boot demo：provider + consumer（需本地 Nacos）
 ```
