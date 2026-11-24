@@ -1,4 +1,5 @@
 /Users/hongzhi/workspace/xrpc/xrpc-core/src/test/java/com/xrpc/core/AdminServerTest.java
+/Users/hongzhi/workspace/xrpc/xrpc-core/src/test/java/com/xrpc/core/AsyncCallTest.java
 /Users/hongzhi/workspace/xrpc/xrpc-core/src/test/java/com/xrpc/core/EndToEndTest.java
 /Users/hongzhi/workspace/xrpc/xrpc-core/src/test/java/com/xrpc/core/GovernanceFilterTest.java
 /Users/hongzhi/workspace/xrpc/xrpc-core/src/test/java/com/xrpc/core/JsonSerdeEndToEndTest.java

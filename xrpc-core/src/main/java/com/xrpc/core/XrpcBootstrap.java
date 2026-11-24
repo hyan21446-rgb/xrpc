@@ -46,6 +46,8 @@ public final class XrpcBootstrap implements AutoCloseable {
     private final java.util.Map<Byte, Serialization> serializationsById;
     private final ServiceRepository repository = new ServiceRepository();
     private final XrpcClient client = new XrpcClient();
+    private final java.util.concurrent.ExecutorService asyncExecutor =
+            java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor();
     private final List<Filter> filters = new CopyOnWriteArrayList<>();
     private final List<ServiceDirectory> directories = new CopyOnWriteArrayList<>();
     private final List<ExportedService> exported = new CopyOnWriteArrayList<>();
@@ -192,7 +194,7 @@ public final class XrpcBootstrap implements AutoCloseable {
                 .toList();
         InvokerInvocationHandler handler = new InvokerInvocationHandler(
                 interfaceClass, config, settings, directory, routerChain, cluster, nodeInvoker,
-                consumerFilters);
+                consumerFilters, asyncExecutor);
         return (T) Proxy.newProxyInstance(interfaceClass.getClassLoader(),
                 new Class<?>[]{interfaceClass}, handler);
     }
@@ -447,6 +449,7 @@ public final class XrpcBootstrap implements AutoCloseable {
             server.close();
         }
         client.close();
+        asyncExecutor.close();
         registry.close();
         if (adminServer != null) {
             adminServer.close();

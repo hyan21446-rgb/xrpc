@@ -1,4 +1,6 @@
 com/xrpc/core/EndToEndTest$EchoService.class
+com/xrpc/core/AsyncCallTest$AsyncService.class
+com/xrpc/core/AsyncCallTest.class
 com/xrpc/core/EndToEndTest.class
 com/xrpc/core/JsonSerdeEndToEndTest$Order.class
 com/xrpc/core/AdminServerTest$MathServiceImpl.class
@@ -20,6 +22,7 @@ com/xrpc/core/EndToEndTest$RiskyService.class
 com/xrpc/core/ResilienceTest$SlowServiceImpl.class
 com/xrpc/core/AdminServerTest$AdminService.class
 com/xrpc/core/RouterAndMethodConfigTest$RoutingService.class
+com/xrpc/core/AsyncCallTest$AsyncServiceImpl.class
 com/xrpc/core/RouterAndMethodConfigTest$RoutingServiceImpl.class
 com/xrpc/core/GovernanceFilterTest$GovServiceImpl.class
 com/xrpc/core/ResilienceTest$FailingRegistry.class

@@ -118,6 +118,19 @@ public final class ProviderServerHandler implements ServerHandler {
                 try {
                     Object result = method.method().invoke(
                             repository.find(serviceKey).impl(), inv.arguments());
+                    // Async API: the provider implementation also declares a
+                    // CompletableFuture return type. Await it here on the
+                    // virtual thread and send the VALUE, never the future.
+                    if (result instanceof java.util.concurrent.CompletableFuture<?> cf) {
+                        try {
+                            result = cf.get(60, java.util.concurrent.TimeUnit.SECONDS);
+                        } catch (java.util.concurrent.ExecutionException e) {
+                            throw new InvocationTargetException(e.getCause());
+                        } catch (java.util.concurrent.TimeoutException e) {
+                            throw new InvocationTargetException(
+                                    new IllegalStateException("provider async result timeout", e));
+                        }
+                    }
                     return XrpcResponse.ok(result);
                 } catch (InvocationTargetException e) {
                     Throwable target = e.getTargetException();

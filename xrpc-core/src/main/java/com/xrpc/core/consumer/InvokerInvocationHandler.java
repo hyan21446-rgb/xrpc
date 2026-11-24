@@ -16,6 +16,9 @@ import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.Executor;
 
 /**
  * JDK dynamic proxy handler: turns interface calls into Invocations, resolves
@@ -33,11 +36,20 @@ public final class InvokerInvocationHandler implements InvocationHandler {
     private final ClusterInvoker cluster;
     private final NodeInvoker nodeInvoker;
     private final List<com.xrpc.api.extension.Filter> filters;
+    private final Executor asyncExecutor;
 
     public InvokerInvocationHandler(Class<?> interfaceClass, ReferenceConfig config, XrpcSettings settings,
                                     ServiceDirectory directory, RouterChain routerChain,
                                     ClusterInvoker cluster, NodeInvoker nodeInvoker,
                                     List<com.xrpc.api.extension.Filter> filters) {
+        this(interfaceClass, config, settings, directory, routerChain, cluster, nodeInvoker,
+                filters, null);
+    }
+
+    public InvokerInvocationHandler(Class<?> interfaceClass, ReferenceConfig config, XrpcSettings settings,
+                                    ServiceDirectory directory, RouterChain routerChain,
+                                    ClusterInvoker cluster, NodeInvoker nodeInvoker,
+                                    List<com.xrpc.api.extension.Filter> filters, Executor asyncExecutor) {
         this.interfaceClass = interfaceClass;
         this.config = config;
         this.settings = settings;
@@ -46,6 +58,7 @@ public final class InvokerInvocationHandler implements InvocationHandler {
         this.cluster = cluster;
         this.nodeInvoker = nodeInvoker;
         this.filters = filters;
+        this.asyncExecutor = asyncExecutor;
     }
 
     @Override
@@ -91,6 +104,15 @@ public final class InvokerInvocationHandler implements InvocationHandler {
         }
         String group = config.group();
         String version = config.version().isEmpty() ? XrpcConstants.DEFAULT_VERSION : config.version();
+        boolean async = method.getReturnType() == CompletableFuture.class;
+        if (async) {
+            // MDC does not cross threads: freeze the caller's traceId into
+            // attachments while still on the calling thread.
+            String callerTrace = org.slf4j.MDC.get("xrpc.traceId");
+            if (callerTrace != null && !callerTrace.isEmpty()) {
+                attachments.put("xrpc.traceId", callerTrace);
+            }
+        }
 
         Invocation invocation = new RpcInvocation(interfaceClass.getName(), group, version,
                 method.getName(), paramTypes, args == null ? new Object[0] : args, attachments,
@@ -99,6 +121,28 @@ public final class InvokerInvocationHandler implements InvocationHandler {
 
         DefaultFilterChain chain = new DefaultFilterChain(filters, inv ->
                 cluster.invoke(routerChain.route(directory.instances(), inv), inv, nodeInvoker));
+        if (async) {
+            if (asyncExecutor == null) {
+                throw new IllegalStateException("async call requires an executor: " + method);
+            }
+            // Whole synchronous governance chain (rate limit, breaker,
+            // failover retries, trace, metrics) runs unchanged on a virtual
+            // thread; only the JDK proxy boundary is asynchronous.
+            return CompletableFuture.supplyAsync(() -> {
+                try {
+                    return chain.next(invocation);
+                } catch (Throwable t) {
+                    throw new CompletionException(t);
+                }
+            }, asyncExecutor).handle((value, ex) -> {
+                if (ex == null) {
+                    return value;
+                }
+                Throwable cause = ex instanceof CompletionException && ex.getCause() != null
+                        ? ex.getCause() : ex;
+                throw new CompletionException(cause);
+            });
+        }
         return chain.next(invocation);
     }
 
