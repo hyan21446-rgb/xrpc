@@ -14,6 +14,7 @@ com/xrpc/core/fault/CircuitBreaker$State.class
 com/xrpc/core/server/ServiceRepository$MethodEntry.class
 com/xrpc/core/server/ServiceRepository$ServiceEntry.class
 com/xrpc/core/filter/CircuitBreakerFilter$BreakerHolder.class
+com/xrpc/core/server/HttpJsonServer.class
 com/xrpc/core/filter/CircuitBreakerFilter.class
 com/xrpc/core/fault/CircuitBreaker.class
 com/xrpc/core/consumer/RemoteNodeInvoker.class

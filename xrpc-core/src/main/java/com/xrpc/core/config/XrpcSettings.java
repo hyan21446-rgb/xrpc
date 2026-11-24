@@ -19,6 +19,7 @@ public final class XrpcSettings {
     private final int adminPort;
     private final String tags;
     private final int weight;
+    private final int httpPort;
 
     private XrpcSettings(Builder b) {
         this.application = b.application;
@@ -32,6 +33,7 @@ public final class XrpcSettings {
         this.adminPort = b.adminPort;
         this.tags = b.tags;
         this.weight = b.weight;
+        this.httpPort = b.httpPort;
     }
 
     public static Builder builder() {
@@ -85,6 +87,11 @@ public final class XrpcSettings {
         return weight;
     }
 
+    /** Additional HTTP/JSON protocol port; 0 = disabled. */
+    public int httpPort() {
+        return httpPort;
+    }
+
     public static final class Builder {
 
         private String application = "default";
@@ -98,6 +105,7 @@ public final class XrpcSettings {
         private int adminPort = 0;
         private String tags = "";
         private int weight = 0;
+        private int httpPort = 0;
 
         public Builder application(String application) {
             this.application = application;
@@ -151,6 +159,12 @@ public final class XrpcSettings {
 
         public Builder weight(int weight) {
             this.weight = weight;
+            return this;
+        }
+
+        /** Additional HTTP/JSON protocol port; 0 = disabled. */
+        public Builder httpPort(int httpPort) {
+            this.httpPort = httpPort;
             return this;
         }
 

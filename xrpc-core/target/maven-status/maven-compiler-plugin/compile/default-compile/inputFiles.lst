@@ -17,6 +17,7 @@
 /Users/hongzhi/workspace/xrpc/xrpc-core/src/main/java/com/xrpc/core/filter/TraceIdFilter.java
 /Users/hongzhi/workspace/xrpc/xrpc-core/src/main/java/com/xrpc/core/generic/PojoGeneralizer.java
 /Users/hongzhi/workspace/xrpc/xrpc-core/src/main/java/com/xrpc/core/invocation/ProviderInvocation.java
+/Users/hongzhi/workspace/xrpc/xrpc-core/src/main/java/com/xrpc/core/server/HttpJsonServer.java
 /Users/hongzhi/workspace/xrpc/xrpc-core/src/main/java/com/xrpc/core/server/ProviderServerHandler.java
 /Users/hongzhi/workspace/xrpc/xrpc-core/src/main/java/com/xrpc/core/server/ServiceRepository.java
 /Users/hongzhi/workspace/xrpc/xrpc-core/src/main/java/com/xrpc/core/snapshot/DirectorySnapshotStore.java

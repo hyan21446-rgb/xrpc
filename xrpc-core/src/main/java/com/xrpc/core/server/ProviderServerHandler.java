@@ -105,7 +105,25 @@ public final class ProviderServerHandler implements ServerHandler {
         return inflight.get() == 0;
     }
 
-    private XrpcResponse dispatch(XrpcRequest req) throws Throwable {
+    /** Resolve HTTP/JSON parameter types by name + arity (unique match only). */
+    public String[] resolveParameterTypes(String serviceKey, String methodName, int argCount) {
+        ServiceRepository.ServiceEntry entry = repository.find(serviceKey);
+        if (entry == null) {
+            return null;
+        }
+        List<java.lang.reflect.Method> matches = entry.methods().values().stream()
+                .map(ServiceRepository.MethodEntry::method)
+                .filter(m -> m.getName().equals(methodName) && m.getParameterCount() == argCount)
+                .toList();
+        if (matches.size() != 1) {
+            return null;   // not found or overloaded
+        }
+        return java.util.Arrays.stream(matches.get(0).getParameterTypes())
+                .map(Class::getName).toArray(String[]::new);
+    }
+
+    /** HTTP/JSON protocol entry: same filter chain and reflective dispatch. */
+    public XrpcResponse dispatch(XrpcRequest req) throws Throwable {
         String serviceKey = ServiceKey.build(req.getGroup(), req.getServiceName(), req.getVersion());
         ServiceRepository.MethodEntry method = repository.findMethod(serviceKey,
                 req.getMethodName(), req.getParameterTypes());

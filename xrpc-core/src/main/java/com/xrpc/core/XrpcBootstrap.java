@@ -54,6 +54,7 @@ public final class XrpcBootstrap implements AutoCloseable {
     private final List<RegisteredConfigListener> configListeners = new CopyOnWriteArrayList<>();
 
     private volatile XrpcServer server;
+    private volatile com.xrpc.core.server.HttpJsonServer httpServer;
     private volatile ProviderServerHandler providerHandler;
     private volatile String host;
 
@@ -143,6 +144,9 @@ public final class XrpcBootstrap implements AutoCloseable {
             }
             if (settings.weight() > 0) {
                 meta.put("weight", String.valueOf(settings.weight())); // weighted-random LB
+            }
+            if (httpServer != null) {
+                meta.put("httpPort", String.valueOf(httpServer.port())); // multi-protocol discovery
             }
             if (!meta.isEmpty()) {
                 instance = new ServiceInstance(instance.instanceId(), instance.host(),
@@ -258,6 +262,16 @@ public final class XrpcBootstrap implements AutoCloseable {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("server start interrupted", e);
+        }
+        if (settings.httpPort() > 0 && httpServer == null) {
+            try {
+                httpServer = new com.xrpc.core.server.HttpJsonServer(
+                        settings.httpPort(), providerHandler);
+                httpServer.start();
+                log.info("HTTP/JSON protocol listening on {}", httpServer.port());
+            } catch (Exception e) {
+                throw new IllegalStateException("http/json server start failed", e);
+            }
         }
     }
 
@@ -469,6 +483,9 @@ public final class XrpcBootstrap implements AutoCloseable {
         }
         if (server != null) {
             server.close();
+        }
+        if (httpServer != null) {
+            httpServer.close();
         }
         client.close();
         asyncExecutor.close();

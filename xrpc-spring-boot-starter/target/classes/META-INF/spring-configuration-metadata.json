@@ -35,6 +35,13 @@
       "defaultValue": false
     },
     {
+      "name": "xrpc.http-port",
+      "type": "java.lang.Integer",
+      "description": "Additional HTTP\/JSON protocol port on the same exported services; 0 = disabled.",
+      "sourceType": "com.xrpc.spring.boot.XrpcProperties",
+      "defaultValue": 0
+    },
+    {
       "name": "xrpc.port",
       "type": "java.lang.Integer",
       "sourceType": "com.xrpc.spring.boot.XrpcProperties",

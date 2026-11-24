@@ -35,6 +35,7 @@ public class XrpcAutoConfiguration {
                 .adminPort(props.getAdminPort())
                 .tags(props.getTags())
                 .weight(props.getWeight())
+                .httpPort(props.getHttpPort())
                 .build();
         XrpcBootstrap bootstrap = XrpcBootstrap.start(settings, registry, dynamicConfig);
         if (props.isRateLimitEnabled()) {

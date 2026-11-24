@@ -42,6 +42,9 @@ public class XrpcProperties {
     /** Instance weight for weighted-random LB; 0 = default (100). Registered as metadata "weight". */
     private int weight = 0;
 
+    /** Additional HTTP/JSON protocol port on the same exported services; 0 = disabled. */
+    private int httpPort = 0;
+
     public String getRegistryType() {
         return registryType;
     }
@@ -144,5 +147,13 @@ public class XrpcProperties {
 
     public void setWeight(int weight) {
         this.weight = weight;
+    }
+
+    public int getHttpPort() {
+        return httpPort;
+    }
+
+    public void setHttpPort(int httpPort) {
+        this.httpPort = httpPort;
     }
 }
