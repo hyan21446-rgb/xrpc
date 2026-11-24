@@ -123,6 +123,13 @@ public final class XrpcBootstrap implements AutoCloseable {
     }
 
     public synchronized <T> void export(Class<T> interfaceClass, T impl, String group, String version) {
+        for (java.lang.reflect.Method m : interfaceClass.getMethods()) {
+            com.xrpc.api.annotation.XrpcMethod anno =
+                    m.getAnnotation(com.xrpc.api.annotation.XrpcMethod.class);
+            if (anno != null && anno.oneway() && m.getReturnType() != void.class) {
+                throw new IllegalStateException("oneway method must return void: " + m);
+            }
+        }
         repository.register(interfaceClass, impl, group, version);
         ensureServerStarted();
         try {

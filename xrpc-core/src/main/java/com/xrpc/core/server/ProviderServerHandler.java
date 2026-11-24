@@ -77,6 +77,13 @@ public final class ProviderServerHandler implements ServerHandler {
                 log.warn("request {} rejected: {}", request.requestId(), t.getMessage());
                 response = XrpcResponse.error(ResponseCode.SERIALIZE_ERROR, String.valueOf(t.getMessage()));
             }
+            if (request.hasFlag(ProtocolConstants.FLAG_ONEWAY)) {
+                if (response.getCode() != ResponseCode.OK.value()) {
+                    log.warn("oneway request {} failed on provider: {}", request.requestId(),
+                            response.getMessage());
+                }
+                return;   // fire-and-forget: no response frame
+            }
             // Serialize with the SAME serde the request used; the response
             // header advertises it so异构 consumers can pick the right decoder.
             writeResponse(channel, request, response, serde == null ? serialization : serde);

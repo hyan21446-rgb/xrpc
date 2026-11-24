@@ -63,8 +63,16 @@ public final class RemoteNodeInvoker implements NodeInvoker {
         }
         byte flags = request.getAttachments() != null && !request.getAttachments().isEmpty()
                 ? ProtocolConstants.FLAG_ATTACHMENTS : 0;
+        if (invocation.oneway()) {
+            flags |= ProtocolConstants.FLAG_ONEWAY;
+        }
         MessageFrame frame = new MessageFrame(ProtocolConstants.CURRENT_VERSION, MessageType.REQUEST,
                 serialization.id(), flags, client.nextRequestId(), body);
+
+        if (invocation.oneway()) {
+            client.send(target.host(), target.port(), frame, invocation.timeoutMillis());
+            return null;   // no response, no retries (retries forced to 0 upstream)
+        }
 
         MessageFrame responseFrame;
         try {

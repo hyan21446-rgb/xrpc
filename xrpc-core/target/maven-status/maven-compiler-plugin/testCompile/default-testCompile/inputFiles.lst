@@ -3,6 +3,7 @@
 /Users/hongzhi/workspace/xrpc/xrpc-core/src/test/java/com/xrpc/core/EndToEndTest.java
 /Users/hongzhi/workspace/xrpc/xrpc-core/src/test/java/com/xrpc/core/GovernanceFilterTest.java
 /Users/hongzhi/workspace/xrpc/xrpc-core/src/test/java/com/xrpc/core/JsonSerdeEndToEndTest.java
+/Users/hongzhi/workspace/xrpc/xrpc-core/src/test/java/com/xrpc/core/OnewayCallTest.java
 /Users/hongzhi/workspace/xrpc/xrpc-core/src/test/java/com/xrpc/core/ResilienceTest.java
 /Users/hongzhi/workspace/xrpc/xrpc-core/src/test/java/com/xrpc/core/RouterAndMethodConfigTest.java
 /Users/hongzhi/workspace/xrpc/xrpc-core/src/test/java/com/xrpc/core/fault/CircuitBreakerTest.java

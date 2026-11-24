@@ -69,6 +69,24 @@ public final class XrpcClient implements AutoCloseable {
         return future;
     }
 
+    /**
+     * Fire-and-forget write: no pending response is registered. Only the
+     * socket write is awaited — a write failure is the only observable error.
+     */
+    public void send(String host, int port, MessageFrame frame, long timeoutMillis) {
+        Channel channel = acquire(host, port);
+        ChannelFuture write = channel.writeAndFlush(frame);
+        try {
+            write.await(timeoutMillis, java.util.concurrent.TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        if (!write.isSuccess()) {
+            throw new com.xrpc.api.exception.XrpcNetworkException(
+                    "write failed to " + host + ":" + port, write.cause());
+        }
+    }
+
     /** Get-or-create a healthy channel for the address; stale entries are replaced. */
     public Channel acquire(String host, int port) {
         String address = host + ":" + port;
