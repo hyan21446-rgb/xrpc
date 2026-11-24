@@ -85,13 +85,17 @@ public final class InvokerInvocationHandler implements InvocationHandler {
                 config.timeoutMillis(), settings.defaultTimeoutMillis());
         int retries = pickNonNegative(methodConfig != null ? methodConfig.retries() : -1,
                 config.retries(), settings.defaultRetries());
+        boolean oneway = methodConfig != null && methodConfig.oneway();
+        if (oneway) {
+            retries = 0;   // fire-and-forget: best effort, never retry
+        }
         String group = config.group();
         String version = config.version().isEmpty() ? XrpcConstants.DEFAULT_VERSION : config.version();
 
         Invocation invocation = new RpcInvocation(interfaceClass.getName(), group, version,
                 method.getName(), paramTypes, args == null ? new Object[0] : args, attachments,
                 method.isAnnotationPresent(com.xrpc.api.annotation.XrpcIdempotent.class),
-                timeout, retries);
+                timeout, retries, oneway);
 
         DefaultFilterChain chain = new DefaultFilterChain(filters, inv ->
                 cluster.invoke(routerChain.route(directory.instances(), inv), inv, nodeInvoker));

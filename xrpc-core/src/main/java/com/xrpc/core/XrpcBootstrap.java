@@ -43,6 +43,7 @@ public final class XrpcBootstrap implements AutoCloseable {
     private final Registry registry;
     private final com.xrpc.api.extension.DynamicConfig dynamicConfig;
     private final Serialization serialization;
+    private final java.util.Map<Byte, Serialization> serializationsById;
     private final ServiceRepository repository = new ServiceRepository();
     private final XrpcClient client = new XrpcClient();
     private final List<Filter> filters = new CopyOnWriteArrayList<>();
@@ -60,6 +61,12 @@ public final class XrpcBootstrap implements AutoCloseable {
         this.registry = registry;
         this.dynamicConfig = dynamicConfig;
         this.serialization = ExtensionLoader.get(Serialization.class, settings.serialization());
+        java.util.Map<Byte, Serialization> byId = new java.util.HashMap<>();
+        for (Serialization candidate : ExtensionLoader.all(Serialization.class)) {
+            byId.putIfAbsent(candidate.id(), candidate);
+        }
+        byId.putIfAbsent(serialization.id(), serialization);
+        this.serializationsById = java.util.Map.copyOf(byId);
         if (settings.traceEnabled()) {
             filters.add(new com.xrpc.core.filter.TraceIdFilter());
         }
@@ -177,7 +184,7 @@ public final class XrpcBootstrap implements AutoCloseable {
         RouterChain routerChain = buildRouterChain(serviceKey);
         ClusterInvoker cluster = ExtensionLoader.get(ClusterInvoker.class,
                 config.cluster().isEmpty() ? settings.defaultCluster() : config.cluster());
-        RemoteNodeInvoker nodeInvoker = new RemoteNodeInvoker(client, serialization);
+        RemoteNodeInvoker nodeInvoker = new RemoteNodeInvoker(client, serialization, serializationsById);
         List<Filter> consumerFilters = filters.stream()
                 .filter(f -> f.scope() == com.xrpc.api.extension.FilterScope.CONSUMER
                         || f.scope() == com.xrpc.api.extension.FilterScope.BOTH)
@@ -220,7 +227,8 @@ public final class XrpcBootstrap implements AutoCloseable {
             return;
         }
         server = new XrpcServer(settings.serverPort(),
-                providerHandler = new ProviderServerHandler(repository, serialization, filters));
+                providerHandler = new ProviderServerHandler(repository, serialization,
+                        serializationsById, filters));
         try {
             server.start();
         } catch (InterruptedException e) {

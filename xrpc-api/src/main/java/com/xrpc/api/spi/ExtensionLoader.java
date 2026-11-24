@@ -3,6 +3,7 @@ package com.xrpc.api.spi;
 import com.xrpc.api.annotation.SPI;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.ServiceLoader;
 import java.util.concurrent.ConcurrentHashMap;
@@ -39,6 +40,12 @@ public final class ExtensionLoader {
 
     public static <T> T getDefault(Class<T> type) {
         return get(type, null);
+    }
+
+    /** All implementations of an SPI (e.g. to build a serdeId -> Serialization index). */
+    public static <T> List<T> all(Class<T> type) {
+        Map<String, Object> indexed = CACHE.computeIfAbsent(type, ExtensionLoader::loadAll);
+        return indexed.values().stream().map(o -> (T) o).toList();
     }
 
     private static Map<String, Object> loadAll(Class<?> type) {

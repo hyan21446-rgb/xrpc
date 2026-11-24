@@ -36,13 +36,21 @@ public final class ProviderServerHandler implements ServerHandler {
 
     private final ServiceRepository repository;
     private final Serialization serialization;
+    private final java.util.Map<Byte, Serialization> serializationsById;
     private final List<Filter> filters;
     private final java.util.concurrent.atomic.AtomicLong inflight = new java.util.concurrent.atomic.AtomicLong();
 
     public ProviderServerHandler(ServiceRepository repository, Serialization serialization,
                                  List<Filter> filters) {
+        this(repository, serialization, java.util.Map.of(serialization.id(), serialization), filters);
+    }
+
+    public ProviderServerHandler(ServiceRepository repository, Serialization serialization,
+                                 java.util.Map<Byte, Serialization> serializationsById,
+                                 List<Filter> filters) {
         this.repository = repository;
         this.serialization = serialization;
+        this.serializationsById = serializationsById;
         this.filters = filters.stream()
                 .filter(f -> f.scope() == FilterScope.PROVIDER || f.scope() == FilterScope.BOTH)
                 .sorted(Comparator.comparingInt(Filter::order))
@@ -52,18 +60,26 @@ public final class ProviderServerHandler implements ServerHandler {
     @Override
     public void onFrame(Channel channel, MessageFrame request) {
         inflight.incrementAndGet();
+        Serialization serde = serializationsById.get(request.serdeId());
         try {
             XrpcResponse response;
             try {
-                XrpcRequest req = serialization.deserialize(request.body(), XrpcRequest.class);
-                response = dispatch(req);
+                if (serde == null) {
+                    response = XrpcResponse.error(ResponseCode.SERIALIZE_ERROR,
+                            "unknown serde id " + Byte.toUnsignedInt(request.serdeId()));
+                } else {
+                    XrpcRequest req = serde.deserialize(request.body(), XrpcRequest.class);
+                    response = dispatch(req);
+                }
             } catch (RejectionException e) {
                 response = XrpcResponse.error(e.responseCode(), String.valueOf(e.getMessage()));
             } catch (Throwable t) {
                 log.warn("request {} rejected: {}", request.requestId(), t.getMessage());
                 response = XrpcResponse.error(ResponseCode.SERIALIZE_ERROR, String.valueOf(t.getMessage()));
             }
-            writeResponse(channel, request, response);
+            // Serialize with the SAME serde the request used; the response
+            // header advertises it so异构 consumers can pick the right decoder.
+            writeResponse(channel, request, response, serde == null ? serialization : serde);
         } finally {
             inflight.decrementAndGet();
         }
@@ -115,11 +131,12 @@ public final class ProviderServerHandler implements ServerHandler {
         }
     }
 
-    private void writeResponse(Channel channel, MessageFrame request, XrpcResponse response) {
+    private void writeResponse(Channel channel, MessageFrame request, XrpcResponse response,
+                               Serialization serde) {
         try {
-            byte[] body = serialization.serialize(response);
+            byte[] body = serde.serialize(response);
             MessageFrame frame = new MessageFrame(ProtocolConstants.CURRENT_VERSION, MessageType.RESPONSE,
-                    request.serdeId(), (byte) 0, request.requestId(), body);
+                    serde.id(), (byte) 0, request.requestId(), body);
             channel.writeAndFlush(frame);
         } catch (Exception e) {
             log.error("failed to encode response for request {}", request.requestId(), e);

@@ -30,10 +30,17 @@ public final class RemoteNodeInvoker implements NodeInvoker {
 
     private final XrpcClient client;
     private final Serialization serialization;
+    private final java.util.Map<Byte, Serialization> serializationsById;
 
     public RemoteNodeInvoker(XrpcClient client, Serialization serialization) {
+        this(client, serialization, java.util.Map.of(serialization.id(), serialization));
+    }
+
+    public RemoteNodeInvoker(XrpcClient client, Serialization serialization,
+                             java.util.Map<Byte, Serialization> serializationsById) {
         this.client = client;
         this.serialization = serialization;
+        this.serializationsById = serializationsById;
     }
 
     @Override
@@ -72,7 +79,9 @@ public final class RemoteNodeInvoker implements NodeInvoker {
 
         XrpcResponse response;
         try {
-            response = serialization.deserialize(responseFrame.body(), XrpcResponse.class);
+            Serialization decoder = serializationsById.getOrDefault(
+                    responseFrame.serdeId(), serialization);
+            response = decoder.deserialize(responseFrame.body(), XrpcResponse.class);
         } catch (IOException e) {
             throw new XrpcFrameworkException("response deserialization failed", e);
         }

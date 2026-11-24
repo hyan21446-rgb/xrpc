@@ -23,4 +23,7 @@ public @interface XrpcMethod {
 
     /** LoadBalance SPI name override; empty = unset. */
     String loadBalance() default "";
+
+    /** Fire-and-forget: method must return void; no response, no retries. */
+    boolean oneway() default false;
 }

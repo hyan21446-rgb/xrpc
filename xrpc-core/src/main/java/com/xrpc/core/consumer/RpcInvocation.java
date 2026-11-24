@@ -20,10 +20,18 @@ public final class RpcInvocation implements Invocation {
     private final boolean idempotent;
     private final long timeoutMillis;
     private final int retries;
+    private final boolean oneway;
 
     public RpcInvocation(String serviceName, String group, String version, String methodName,
                          String[] parameterTypes, Object[] arguments, Map<String, String> attachments,
                          boolean idempotent, long timeoutMillis, int retries) {
+        this(serviceName, group, version, methodName, parameterTypes, arguments, attachments,
+                idempotent, timeoutMillis, retries, false);
+    }
+
+    public RpcInvocation(String serviceName, String group, String version, String methodName,
+                         String[] parameterTypes, Object[] arguments, Map<String, String> attachments,
+                         boolean idempotent, long timeoutMillis, int retries, boolean oneway) {
         this.serviceName = serviceName;
         this.group = group;
         this.version = version;
@@ -34,6 +42,7 @@ public final class RpcInvocation implements Invocation {
         this.idempotent = idempotent;
         this.timeoutMillis = timeoutMillis;
         this.retries = retries;
+        this.oneway = oneway;
     }
 
     @Override
@@ -89,5 +98,10 @@ public final class RpcInvocation implements Invocation {
     @Override
     public int retries() {
         return retries;
+    }
+
+    @Override
+    public boolean oneway() {
+        return oneway;
     }
 }

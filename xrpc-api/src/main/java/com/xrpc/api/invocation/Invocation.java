@@ -36,4 +36,12 @@ public interface Invocation {
 
     /** Max extra attempts after the first (failover retries). */
     int retries();
+
+    /**
+     * Fire-and-forget call: no response is expected and no retry is attempted.
+     * Default keeps all existing Invocation implementations source-compatible.
+     */
+    default boolean oneway() {
+        return false;
+    }
 }
