@@ -69,6 +69,6 @@ public final class TraceIdFilter implements Filter {
         return new com.xrpc.core.consumer.RpcInvocation(
                 base.serviceName(), base.group(), base.version(), base.methodName(),
                 base.parameterTypes(), base.arguments(), attachments,
-                base.idempotent(), base.timeoutMillis(), base.retries());
+                base.idempotent(), base.timeoutMillis(), base.retries(), base.oneway());
     }
 }
