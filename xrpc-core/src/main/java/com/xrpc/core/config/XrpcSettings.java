@@ -20,6 +20,8 @@ public final class XrpcSettings {
     private final String tags;
     private final int weight;
     private final int httpPort;
+    private final boolean meshEnabled;
+    private final String meshSidecar;
 
     private XrpcSettings(Builder b) {
         this.application = b.application;
@@ -34,6 +36,8 @@ public final class XrpcSettings {
         this.tags = b.tags;
         this.weight = b.weight;
         this.httpPort = b.httpPort;
+        this.meshEnabled = b.meshEnabled;
+        this.meshSidecar = b.meshSidecar;
     }
 
     public static Builder builder() {
@@ -92,6 +96,16 @@ public final class XrpcSettings {
         return httpPort;
     }
 
+    /** Service-mesh mode: all calls go to the local sidecar. */
+    public boolean meshEnabled() {
+        return meshEnabled;
+    }
+
+    /** Sidecar address {@code host:port}; used when mesh mode is enabled. */
+    public String meshSidecar() {
+        return meshSidecar;
+    }
+
     public static final class Builder {
 
         private String application = "default";
@@ -106,6 +120,8 @@ public final class XrpcSettings {
         private String tags = "";
         private int weight = 0;
         private int httpPort = 0;
+        private boolean meshEnabled = false;
+        private String meshSidecar = "127.0.0.1:20890";
 
         public Builder application(String application) {
             this.application = application;
@@ -165,6 +181,17 @@ public final class XrpcSettings {
         /** Additional HTTP/JSON protocol port; 0 = disabled. */
         public Builder httpPort(int httpPort) {
             this.httpPort = httpPort;
+            return this;
+        }
+
+        /** Route all calls through a sidecar (client-side discovery/LB disabled). */
+        public Builder meshEnabled(boolean meshEnabled) {
+            this.meshEnabled = meshEnabled;
+            return this;
+        }
+
+        public Builder meshSidecar(String meshSidecar) {
+            this.meshSidecar = meshSidecar;
             return this;
         }
 

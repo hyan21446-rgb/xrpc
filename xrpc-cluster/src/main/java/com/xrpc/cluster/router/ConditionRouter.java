@@ -39,6 +39,11 @@ public class ConditionRouter implements Router {
     private record Rule(List<Atom> when, Action then) {
     }
 
+    /** SPI-compliant no-arg constructor (rules are injected later via parse). */
+    public ConditionRouter() {
+        this("");
+    }
+
     public ConditionRouter(String ruleText) {
         this.rules = parse(ruleText == null ? "" : ruleText);
     }

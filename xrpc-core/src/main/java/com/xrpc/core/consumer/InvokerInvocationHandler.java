@@ -104,6 +104,9 @@ public final class InvokerInvocationHandler implements InvocationHandler {
         if (generic) {
             attachments.put("xrpc.generic", "true");
         }
+        if (settings.meshEnabled()) {
+            attachments.put("xrpc.target-service", directory.serviceKey());
+        }
         String lb = pick(methodConfig != null ? methodConfig.loadBalance() : "",
                 config.loadBalance(), settings.defaultLoadBalance());
         if (!lb.isEmpty()) {

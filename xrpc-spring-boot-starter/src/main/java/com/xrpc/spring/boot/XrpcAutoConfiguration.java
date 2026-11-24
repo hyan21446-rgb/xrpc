@@ -36,6 +36,8 @@ public class XrpcAutoConfiguration {
                 .tags(props.getTags())
                 .weight(props.getWeight())
                 .httpPort(props.getHttpPort())
+                .meshEnabled(props.isMeshEnabled())
+                .meshSidecar(props.getMeshSidecar())
                 .build();
         XrpcBootstrap bootstrap = XrpcBootstrap.start(settings, registry, dynamicConfig);
         if (props.isRateLimitEnabled()) {

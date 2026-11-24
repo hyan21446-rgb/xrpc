@@ -21,6 +21,7 @@
     
     <module>xrpc-cluster</module>
     <module>xrpc-core</module>
+    <module>xrpc-sidecar</module>
     <module>xrpc-spring-boot-starter</module>
     <module>xrpc-admin</module>
     <module>xrpc-test</module>

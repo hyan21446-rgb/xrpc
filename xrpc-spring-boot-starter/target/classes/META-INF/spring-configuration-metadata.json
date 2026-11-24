@@ -42,6 +42,20 @@
       "defaultValue": 0
     },
     {
+      "name": "xrpc.mesh-enabled",
+      "type": "java.lang.Boolean",
+      "description": "Service-mesh mode: consumers talk only to the sidecar (no client-side discovery).",
+      "sourceType": "com.xrpc.spring.boot.XrpcProperties",
+      "defaultValue": false
+    },
+    {
+      "name": "xrpc.mesh-sidecar",
+      "type": "java.lang.String",
+      "description": "Sidecar address host:port (default 127.0.0.1:20890).",
+      "sourceType": "com.xrpc.spring.boot.XrpcProperties",
+      "defaultValue": "127.0.0.1:20890"
+    },
+    {
       "name": "xrpc.port",
       "type": "java.lang.Integer",
       "sourceType": "com.xrpc.spring.boot.XrpcProperties",

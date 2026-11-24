@@ -45,6 +45,12 @@ public class XrpcProperties {
     /** Additional HTTP/JSON protocol port on the same exported services; 0 = disabled. */
     private int httpPort = 0;
 
+    /** Service-mesh mode: consumers talk only to the sidecar (no client-side discovery). */
+    private boolean meshEnabled = false;
+
+    /** Sidecar address host:port (default 127.0.0.1:20890). */
+    private String meshSidecar = "127.0.0.1:20890";
+
     public String getRegistryType() {
         return registryType;
     }
@@ -155,5 +161,21 @@ public class XrpcProperties {
 
     public void setHttpPort(int httpPort) {
         this.httpPort = httpPort;
+    }
+
+    public boolean isMeshEnabled() {
+        return meshEnabled;
+    }
+
+    public void setMeshEnabled(boolean meshEnabled) {
+        this.meshEnabled = meshEnabled;
+    }
+
+    public String getMeshSidecar() {
+        return meshSidecar;
+    }
+
+    public void setMeshSidecar(String meshSidecar) {
+        this.meshSidecar = meshSidecar;
     }
 }

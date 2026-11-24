@@ -201,6 +201,15 @@ public final class XrpcBootstrap implements AutoCloseable {
             if (!config.url().isEmpty()) {
                 String[] hostPort = config.url().split(":");
                 directory = ServiceDirectory.directUrl(serviceKey, hostPort[0], Integer.parseInt(hostPort[1]));
+            } else if (settings.meshEnabled()) {
+                String[] sidecar = settings.meshSidecar().split(":");
+                if (sidecar.length != 2) {
+                    throw new IllegalArgumentException("invalid meshSidecar: " + settings.meshSidecar());
+                }
+                // Mesh mode: the only "provider" is the local sidecar; routing
+                // and discovery move to the sidecar plane.
+                directory = ServiceDirectory.directUrl(serviceKey, sidecar[0],
+                        Integer.parseInt(sidecar[1]));
             } else {
                 directory = ServiceDirectory.subscribe(registry, serviceKey);
             }
@@ -402,6 +411,11 @@ public final class XrpcBootstrap implements AutoCloseable {
 
     public void metricsProvider(com.xrpc.core.admin.MetricsProvider provider) {
         this.metricsProvider = provider;
+    }
+
+    /** Actually bound RPC port (non-zero once exported; useful with serverPort(0)). */
+    public int port() {
+        return server == null ? 0 : server.port();
     }
 
     public java.util.List<java.util.Map<String, Object>> metricsSnapshot() {
