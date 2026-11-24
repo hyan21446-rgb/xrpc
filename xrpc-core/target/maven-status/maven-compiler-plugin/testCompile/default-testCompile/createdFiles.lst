@@ -1,6 +1,7 @@
 com/xrpc/core/EndToEndTest$EchoService.class
 com/xrpc/core/AsyncCallTest$AsyncService.class
 com/xrpc/core/AsyncCallTest.class
+com/xrpc/core/GenericCallTest$UserService.class
 com/xrpc/core/EndToEndTest.class
 com/xrpc/core/JsonSerdeEndToEndTest$Order.class
 com/xrpc/core/AdminServerTest$MathServiceImpl.class
@@ -12,13 +13,16 @@ com/xrpc/core/AdminServerTest.class
 com/xrpc/core/EndToEndTest$RiskyServiceImpl.class
 com/xrpc/core/GovernanceFilterTest$1.class
 com/xrpc/core/OnewayCallTest$AuditServiceImpl.class
+com/xrpc/core/GenericCallTest$UserServiceImpl.class
 com/xrpc/core/JsonSerdeEndToEndTest.class
 com/xrpc/core/ResilienceTest$SlowService.class
 com/xrpc/core/fault/CircuitBreakerTest.class
 com/xrpc/core/OnewayCallTest$BadServiceImpl.class
+com/xrpc/core/GenericCallTest$User.class
 com/xrpc/core/AdminServerTest$AdminServiceImpl.class
 com/xrpc/core/EndToEndTest$EchoServiceImpl.class
 com/xrpc/core/JsonSerdeEndToEndTest$BookService.class
+com/xrpc/core/GenericCallTest.class
 com/xrpc/core/OnewayCallTest.class
 com/xrpc/core/GovernanceFilterTest.class
 com/xrpc/core/JsonSerdeEndToEndTest$BookServiceImpl.class

@@ -214,17 +214,26 @@
     </div>
 
     <!-- ============ 服务测试 ============ -->
-    <div class="page" id="page-test">      <p class="desc">控制台直接调用 provider 的方法验证服务实现（<b>同 JVM 本地试调</b>，绕过网络栈，
-        适合联调排查与实现验证）。参数按方法签名声明的类型解析 JSON。业务异常会原样返回消息。</p>
+    <div class="page" id="page-test">      <p class="desc">控制台调用 provider 的方法验证服务实现。<b>本地试调</b>在实例进程内反射调用（绕过网络栈）；
+        <b>远程泛化</b>走完整网络栈（无需共享接口类，POJO 用 Map 表示）。参数按方法签名声明的类型解析 JSON，业务异常原样返回。</p>
       <section class="panel">
         <h2>发起试调</h2>
         <div class="row">
+          <select id="testMode" style="flex:none">
+            <option value="local">本地试调（同 JVM）</option>
+            <option value="remote">远程泛化（走网络）</option>
+          </select>
           <select id="testService" style="flex:2"></select>
           <button onclick="loadMethods()">加载方法</button>
         </div>
         <div class="row">
           <select id="testMethod" style="flex:2" onchange="renderParams()"></select>
           <span class="muted" id="testSignature"></span>
+        </div>
+        <div class="row" id="testRemoteTarget">
+          <span class="muted" style="flex:none">远程目标（留空 = 注册中心首实例）</span>
+          <input id="testHost" type="text" placeholder="127.0.0.1" style="flex:1">
+          <input id="testPort" type="number" placeholder="RPC 端口，如 20881" style="flex:1">
         </div>
         <div id="testParams"></div>
         <div class="row">
@@ -366,7 +375,11 @@ async function runInvoke() {
     const resp = await fetch('/api/invoke', {method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({serviceKey: document.getElementById('testService').value,
-                            method: m.name, args})});
+                            method: m.name, args,
+                            mode: document.getElementById('testMode').value,
+                            parameterTypes: m.parameterTypes,
+                            host: document.getElementById('testHost').value,
+                            rpcPort: parseInt(document.getElementById('testPort').value) || 0})});
     const body = await resp.json();
     out.textContent = JSON.stringify(body, null, 2);
     msg.className = body.ok ? 'ok' : 'err';

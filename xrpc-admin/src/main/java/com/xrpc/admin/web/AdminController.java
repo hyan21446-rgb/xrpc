@@ -29,13 +29,16 @@ public class AdminController {
 
     /** Aggregated QPS/RT per service (5s counter deltas) + 5-minute trend rings. */
     private final com.xrpc.admin.metrics.MetricsSampler metricsSampler;
+    private final com.xrpc.admin.probe.GenericInvoker genericInvoker;
 
     public AdminController(RegistryInspector inspector, InstanceProbe probe, RuleStore ruleStore,
-                           com.xrpc.admin.metrics.MetricsSampler metricsSampler) {
+                           com.xrpc.admin.metrics.MetricsSampler metricsSampler,
+                           com.xrpc.admin.probe.GenericInvoker genericInvoker) {
         this.inspector = inspector;
         this.probe = probe;
         this.ruleStore = ruleStore;
         this.metricsSampler = metricsSampler;
+        this.genericInvoker = genericInvoker;
     }
 
     /** Service topology straight from the registry. */
@@ -144,15 +147,32 @@ public class AdminController {
                 .orElse("[]");
     }
 
-    public record InvokeRequest(String serviceKey, String method, List<String> args) {
+    public record InvokeRequest(String serviceKey, String method, List<String> args,
+                                String mode, String[] parameterTypes,
+                                String host, int rpcPort) {
     }
 
-    /** Service-test: invoke on the first admin-capable instance of the service. */
+    /** Service-test: local reflection on the instance, or generic call over the network. */
     @PostMapping("/invoke")
     public String invoke(@RequestBody InvokeRequest request) {
-        return inspector.listServices().stream()
+        if ("remote".equals(request.mode())) {
+            if (request.host() != null && !request.host().isEmpty() && request.rpcPort() > 0) {
+                return genericInvoker.invoke(request.serviceKey(), request.host(), request.rpcPort(),
+                        request.method(), request.parameterTypes(), request.args());
+            }
+            return inspector.listServices().stream()
+                    .filter(s -> s.serviceKey().equals(request.serviceKey()))
+                    .flatMap(s -> s.instances().stream())
+                    .findFirst()
+                    .map(i -> genericInvoker.invoke(request.serviceKey(), i.host(), i.port(),
+                            request.method(), request.parameterTypes(), request.args()))
+                    .orElse("{\"ok\":false,\"error\":\"no registered instance for this service\"}");
+        }
+        var instances = inspector.listServices().stream()
                 .filter(s -> s.serviceKey().equals(request.serviceKey()))
                 .flatMap(s -> s.instances().stream())
+                .toList();
+        return instances.stream()
                 .filter(i -> i.adminPort() > 0)
                 .findFirst()
                 .map(i -> probe.invoke(i, request.serviceKey(), request.method(), request.args()))

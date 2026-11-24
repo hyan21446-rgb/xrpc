@@ -80,15 +80,30 @@ public final class InvokerInvocationHandler implements InvocationHandler {
                 }
             }
         }
+        String methodName = method.getName();
+        Object[] callArgs = args == null ? new Object[0] : args;
         String[] paramTypes = new String[method.getParameterCount()];
         Class<?>[] types = method.getParameterTypes();
         for (int i = 0; i < types.length; i++) {
             paramTypes[i] = types[i].getName();
         }
+        boolean generic = interfaceClass == com.xrpc.api.generic.GenericService.class
+                && "$invoke".equals(methodName);
+        if (generic) {
+            if (callArgs.length != 3) {
+                throw new IllegalArgumentException("$invoke(method, parameterTypes, args) expected");
+            }
+            methodName = (String) callArgs[0];
+            paramTypes = (String[]) callArgs[1];
+            callArgs = (Object[]) callArgs[2];
+        }
 
         // precedence: method-level > interface-level (reference config) > application-level (settings)
         XrpcMethod methodConfig = method.getAnnotation(XrpcMethod.class);
         Map<String, String> attachments = new HashMap<>(RpcContext.getContext().attachments());
+        if (generic) {
+            attachments.put("xrpc.generic", "true");
+        }
         String lb = pick(methodConfig != null ? methodConfig.loadBalance() : "",
                 config.loadBalance(), settings.defaultLoadBalance());
         if (!lb.isEmpty()) {
@@ -114,8 +129,10 @@ public final class InvokerInvocationHandler implements InvocationHandler {
             }
         }
 
-        Invocation invocation = new RpcInvocation(interfaceClass.getName(), group, version,
-                method.getName(), paramTypes, args == null ? new Object[0] : args, attachments,
+        String serviceName = config.serviceName().isEmpty()
+                ? interfaceClass.getName() : config.serviceName();
+        Invocation invocation = new RpcInvocation(serviceName, group, version,
+                methodName, paramTypes, callArgs, attachments,
                 method.isAnnotationPresent(com.xrpc.api.annotation.XrpcIdempotent.class),
                 timeout, retries, oneway);
 

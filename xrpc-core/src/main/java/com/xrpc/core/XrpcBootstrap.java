@@ -157,6 +157,19 @@ public final class XrpcBootstrap implements AutoCloseable {
         log.info("exported {} as {}@{}", interfaceClass.getName(), group + ":" + version, server.port());
     }
 
+    /** Interface-free reference: call a named service through GenericService. */
+    public com.xrpc.api.generic.GenericService referGeneric(
+            String serviceName, String version, ReferenceConfig config) {
+        if (serviceName == null || serviceName.isEmpty()) {
+            throw new IllegalArgumentException("generic reference needs a real serviceName");
+        }
+        config.serviceName(serviceName);
+        if (version != null && !version.isEmpty()) {
+            config.version(version);
+        }
+        return refer(com.xrpc.api.generic.GenericService.class, config);
+    }
+
     /** Exports an implementation annotated with {@code @XrpcService}. */
     public void export(Object annotatedImpl) {
         com.xrpc.api.annotation.XrpcService anno =
@@ -176,7 +189,9 @@ public final class XrpcBootstrap implements AutoCloseable {
     public <T> T refer(Class<T> interfaceClass, ReferenceConfig config) {
         String version = config.version().isEmpty()
                 ? com.xrpc.api.XrpcConstants.DEFAULT_VERSION : config.version();
-        String serviceKey = com.xrpc.common.ServiceKey.build(config.group(), interfaceClass.getName(), version);
+        String serviceName = config.serviceName().isEmpty()
+                ? interfaceClass.getName() : config.serviceName();
+        String serviceKey = com.xrpc.common.ServiceKey.build(config.group(), serviceName, version);
         ServiceDirectory directory;
         try {
             if (!config.url().isEmpty()) {

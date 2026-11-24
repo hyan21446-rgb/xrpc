@@ -38,4 +38,7 @@ public @interface XrpcReference {
      * Useful for debugging and for running without a registry.
      */
     String url() default "";
+
+    /** Real service interface for generic calls (when interfaceClass=GenericService). */
+    String serviceName() default "";
 }

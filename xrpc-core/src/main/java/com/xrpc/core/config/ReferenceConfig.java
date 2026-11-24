@@ -13,6 +13,8 @@ public final class ReferenceConfig {
     private String loadBalance = "";
     private String cluster = "";
     private String url = "";
+    /** Real service interface name for generic references (GenericService proxy). */
+    private String serviceName = "";
 
     public static ReferenceConfig create() {
         return new ReferenceConfig();
@@ -79,6 +81,16 @@ public final class ReferenceConfig {
 
     public ReferenceConfig url(String url) {
         this.url = url == null ? "" : url;
+        return this;
+    }
+
+    /** Real service interface name (generic calls only; empty = proxy interface). */
+    public String serviceName() {
+        return serviceName;
+    }
+
+    public ReferenceConfig serviceName(String serviceName) {
+        this.serviceName = serviceName == null ? "" : serviceName;
         return this;
     }
 }

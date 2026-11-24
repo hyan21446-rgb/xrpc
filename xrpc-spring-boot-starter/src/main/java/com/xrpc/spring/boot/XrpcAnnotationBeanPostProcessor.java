@@ -50,7 +50,8 @@ public class XrpcAnnotationBeanPostProcessor implements BeanPostProcessor {
                         .retries(reference.retries())
                         .loadBalance(reference.loadBalance())
                         .cluster(reference.cluster())
-                        .url(reference.url());
+                        .url(reference.url())
+                        .serviceName(reference.serviceName());
                 Object proxy = bootstrap.refer(iface, config);
                 try {
                     field.setAccessible(true);

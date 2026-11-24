@@ -20,6 +20,12 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-web</artifactId>
     </dependency>
+    <!-- generic remote invocation from the service-test page -->
+    <dependency>
+      <groupId>com.xrpc</groupId>
+      <artifactId>xrpc-core</artifactId>
+      <version>${project.version}</version>
+    </dependency>
     <!-- registry inspectors (raw clients; the SPI has no enumerate-services call) -->
     <dependency>
       <groupId>com.alibaba.nacos</groupId>

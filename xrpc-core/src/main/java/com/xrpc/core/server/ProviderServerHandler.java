@@ -113,10 +113,16 @@ public final class ProviderServerHandler implements ServerHandler {
             return XrpcResponse.error(ResponseCode.SERVICE_NOT_FOUND,
                     "service " + serviceKey + " method " + req.getMethodName() + " not found");
         }
+        java.util.Map<String, String> attachments =
+                req.getAttachments() == null ? java.util.Map.of() : req.getAttachments();
+        boolean generic = "true".equals(attachments.get("xrpc.generic"));
+        Object[] arguments = generic
+                ? com.xrpc.core.generic.PojoGeneralizer.ungeneralize(
+                        req.getArguments(), method.method().getParameterTypes())
+                : req.getArguments();
         ProviderInvocation invocation = new ProviderInvocation(
                 req.getServiceName(), req.getGroup(), req.getVersion(), req.getMethodName(),
-                req.getParameterTypes(), req.getArguments(),
-                req.getAttachments() == null ? java.util.Map.of() : req.getAttachments(),
+                req.getParameterTypes(), arguments, attachments,
                 method.idempotent(), 0, 0);
         RpcContext ctx = RpcContext.getContext();
         try {
@@ -125,6 +131,9 @@ public final class ProviderServerHandler implements ServerHandler {
                 try {
                     Object result = method.method().invoke(
                             repository.find(serviceKey).impl(), inv.arguments());
+                    if (generic) {
+                        result = com.xrpc.core.generic.PojoGeneralizer.generalize(result);
+                    }
                     // Async API: the provider implementation also declares a
                     // CompletableFuture return type. Await it here on the
                     // virtual thread and send the VALUE, never the future.

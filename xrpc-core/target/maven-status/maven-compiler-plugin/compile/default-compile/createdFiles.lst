@@ -26,6 +26,7 @@ com/xrpc/core/server/ServiceRepository.class
 com/xrpc/core/filter/DefaultFilterChain$Terminal.class
 com/xrpc/core/filter/TokenAuthFilter.class
 com/xrpc/core/config/XrpcSettings$Builder.class
+com/xrpc/core/generic/PojoGeneralizer.class
 com/xrpc/core/XrpcBootstrap$ExportedService.class
 com/xrpc/core/consumer/RpcInvocation.class
 com/xrpc/core/fault/SlidingWindowLimiter.class

@@ -1,6 +1,7 @@
 com/xrpc/api/common/ActiveCalls.class
 com/xrpc/api/annotation/XrpcReference.class
 com/xrpc/api/extension/Router.class
+com/xrpc/api/generic/GenericService.class
 com/xrpc/api/extension/NodeInvoker.class
 com/xrpc/api/extension/LoadBalance.class
 com/xrpc/api/exception/XrpcTimeoutException.class

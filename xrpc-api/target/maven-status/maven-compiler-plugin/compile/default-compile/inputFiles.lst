@@ -22,5 +22,6 @@
 /Users/hongzhi/workspace/xrpc/xrpc-api/src/main/java/com/xrpc/api/extension/Registry.java
 /Users/hongzhi/workspace/xrpc/xrpc-api/src/main/java/com/xrpc/api/extension/Router.java
 /Users/hongzhi/workspace/xrpc/xrpc-api/src/main/java/com/xrpc/api/extension/Serialization.java
+/Users/hongzhi/workspace/xrpc/xrpc-api/src/main/java/com/xrpc/api/generic/GenericService.java
 /Users/hongzhi/workspace/xrpc/xrpc-api/src/main/java/com/xrpc/api/invocation/Invocation.java
 /Users/hongzhi/workspace/xrpc/xrpc-api/src/main/java/com/xrpc/api/spi/ExtensionLoader.java
