@@ -2,7 +2,7 @@
 
 团队内部通用 Java RPC 框架。架构立场：**权威内核 + 七个 SPI 开口**——协议、调用管线、连接池、线程模型为稳定内核（出了问题框架全责）；序列化、负载均衡、注册中心、Filter、容错、路由、动态配置七个点开放扩展。
 
-完整设计见 [docs/superpowers/specs/2026-11-23-xrpc-design.md](docs/superpowers/specs/2026-11-23-xrpc-design.md)，接入指南见 [docs/接入指南.md](docs/接入指南.md)。
+完整设计见 [docs/superpowers/specs/2026-11-23-xrpc-design.md](docs/superpowers/specs/2026-11-23-xrpc-design.md)，接入指南见 [docs/接入指南.md](docs/接入指南.md)，性能数据见 [docs/性能基准.md](docs/性能基准.md)。
 
 ## 特性
 
@@ -94,7 +94,7 @@ xrpc-core              # 组装：XrpcBootstrap、代理、Filter 链、治理�
 xrpc-sidecar           # 参考服务网格 sidecar（透明转发 + TagRouter + LB）
 xrpc-spring-boot-starter # 唯一依赖 Spring 的库模块（Boot 3.x）
 xrpc-admin               # 独立运维控制台（Spring Boot，单页 UI 无构建链）
-xrpc-test                # starter 集成测试 + demo 进程
+xrpc-test                # starter 集成测试 + demo 进程 + 吞吐量压测工具
 ```
 
 依赖方向单向：`starter → core → cluster/remoting/registry → api/common`。
@@ -105,6 +105,10 @@ xrpc-test                # starter 集成测试 + demo 进程
 mvn install                     # 65 项测试全量回归
 ./scripts/m1-failover.sh 40     # kill -9 故障验收（双进程）
 ./scripts/demo-springboot.sh    # Spring Boot demo：provider + consumer（需本地 Nacos）
+
+# 吞吐量/延迟压测（每档 3 轮取最佳，参数见 docs/性能基准.md）
+mvn -q -pl xrpc-test exec:java -Dexec.mainClass=com.xrpc.test.demo.bench.ThroughputBenchmark \
+    -Dexec.args="--repeat=3 --warmup=1 --seconds=4"
 ```
 
 Spring Boot demo 演示点：`@XrpcService`/`@XrpcReference` 注解接入、Nacos 订阅模式调用、业务异常传播语义、provider 日志中的虚拟线程与 traceId（MDC）。demo 代码在 `xrpc-test/src/main/java/com/xrpc/test/demo/boot/`。
@@ -141,6 +145,22 @@ mvn -q -pl xrpc-admin exec:java -Dexec.mainClass=com.xrpc.admin.AdminApplication
 | 依赖拓扑 | 应用级 consumer → provider 依赖图（含注册中心外的直连实例） |
 
 完整说明（配置项、内建端点、操作语义、安全边界）见 [接入指南 §12](docs/接入指南.md#12-运维控制台xrpc-admin)。
+
+## 性能基准
+
+空实现 + loopback TCP + Hessian，每档 3 轮取最佳（Apple M5 10 核，压测时系统负载 12~17，**非空闲机器，读作保守下界**）：
+
+| 场景 | QPS | P50 | P99 |
+|---|---:|---:|---:|
+| 同步，1 并发 | 16.6K | 52µs | 156µs |
+| 同步，32 并发 | **85.5K** | 356µs | 700µs |
+| 同步，128 并发 | 70.4K | 1.4ms | 7.3ms |
+| 32 KB 报文，32 并发 | 13.2K（432 MB/s） | 2.0ms | 9.5ms |
+| 异步，32 并发 | 57.8K | 473µs | 1.9ms |
+| HTTP/JSON，32 并发 | 20.5K | 1.4ms | 3.7ms |
+| provider 阻塞 2ms，128 并发 | 42.3K | 2.9ms | 5.8ms |
+
+完整数据（报文大小梯度、尾延迟、各轮波动）、测量方法与已知瓶颈见 [docs/性能基准.md](docs/性能基准.md)。
 
 ## 兼容承诺
 
