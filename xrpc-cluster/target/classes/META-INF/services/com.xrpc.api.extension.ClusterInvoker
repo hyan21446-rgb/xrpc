@@ -1,4 +1,0 @@
-com.xrpc.cluster.faulttolerance.FailoverClusterInvoker
-com.xrpc.cluster.faulttolerance.FailfastClusterInvoker
-com.xrpc.cluster.faulttolerance.FailsafeClusterInvoker
-com.xrpc.cluster.faulttolerance.ForkingClusterInvoker

@@ -1,6 +1,0 @@
-/Users/hongzhi/workspace/xrpc/xrpc-remoting/src/main/java/com/xrpc/remoting/client/ChannelSession.java
-/Users/hongzhi/workspace/xrpc/xrpc-remoting/src/main/java/com/xrpc/remoting/client/XrpcClient.java
-/Users/hongzhi/workspace/xrpc/xrpc-remoting/src/main/java/com/xrpc/remoting/codec/XrpcFrameDecoder.java
-/Users/hongzhi/workspace/xrpc/xrpc-remoting/src/main/java/com/xrpc/remoting/codec/XrpcFrameEncoder.java
-/Users/hongzhi/workspace/xrpc/xrpc-remoting/src/main/java/com/xrpc/remoting/server/ServerHandler.java
-/Users/hongzhi/workspace/xrpc/xrpc-remoting/src/main/java/com/xrpc/remoting/server/XrpcServer.java
