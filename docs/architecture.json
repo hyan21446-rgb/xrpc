@@ -1,0 +1,187 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "xrpc 整体架构",
+    "subtitle": "一次 RPC 调用的路径 · Consumer / Provider 两个进程 · 七个 SPI 扩展点",
+    "output": "architecture.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/hyan21446-rgb/xrpc",
+      "revision": "c70231a3ca65edc7d32570737a0f6b1f2fd30ab2"
+    },
+    "viewBox": [1335, 740],
+    "views": [
+      {
+        "id": "call-path",
+        "label": "一次调用",
+        "focus": ["consumer-app", "pipeline", "client", "server", "exec", "provider-app"],
+        "note": "从 consumer 调用接口方法，到 provider 执行业务实现并返回结果。"
+      },
+      {
+        "id": "service-discovery",
+        "label": "服务发现",
+        "focus": ["pipeline", "registry", "server"],
+        "note": "provider 启动时注册地址；consumer 订阅地址列表，变化时自动更新。"
+      },
+      {
+        "id": "governance",
+        "label": "治理与运维",
+        "focus": ["admin", "exec"],
+        "note": "xrpc-admin 通过 provider 上的内建 admin 端点读取指标、下发限流熔断规则、打标与 drain。"
+      },
+      {
+        "id": "spi-layer",
+        "label": "SPI 扩展",
+        "focus": ["spi", "pipeline"],
+        "note": "内核按扩展点接口调用；序列化、负载均衡、路由、容错等实现均可替换。"
+      },
+      {
+        "id": "multi-protocol",
+        "label": "多协议入口",
+        "focus": ["http", "server", "exec"],
+        "note": "HTTP/JSON 平行端口复用同一套 Filter 链与业务实现，供 curl 或其他语言调用。"
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "consumer-app",
+      "type": "frontend",
+      "label": "业务代码（Consumer）",
+      "sublabel": "像调本地方法一样调用",
+      "tag": "@XrpcReference",
+      "pos": [40, 340],
+      "size": [140, 76],
+      "sources": [
+        { "path": "xrpc-api/src/main/java/com/xrpc/api/annotation/XrpcReference.java", "label": "@XrpcReference" }
+      ]
+    },
+    {
+      "id": "pipeline",
+      "type": "backend",
+      "label": "调用管线",
+      "sublabel": "代理 · 路由 · LB · 容错",
+      "tag": "core · cluster",
+      "pos": [246, 340],
+      "size": [140, 76],
+      "sources": [
+        { "path": "xrpc-core/src/main/java/com/xrpc/core/consumer/InvokerInvocationHandler.java", "label": "InvokerInvocationHandler" },
+        { "path": "xrpc-cluster/src/main/java/com/xrpc/cluster/router/RouterChain.java", "label": "RouterChain" },
+        { "path": "xrpc-cluster/src/main/java/com/xrpc/cluster/faulttolerance/FailoverClusterInvoker.java", "label": "FailoverClusterInvoker" }
+      ]
+    },
+    {
+      "id": "client",
+      "type": "backend",
+      "label": "客户端通信",
+      "sublabel": "Netty 连接 · 编码",
+      "tag": "xrpc-remoting",
+      "pos": [452, 340],
+      "size": [140, 76],
+      "sources": [
+        { "path": "xrpc-remoting/src/main/java/com/xrpc/remoting/client/XrpcClient.java", "label": "XrpcClient" }
+      ]
+    },
+    {
+      "id": "server",
+      "type": "backend",
+      "label": "服务端通信",
+      "sublabel": "解帧 · 心跳 · 虚拟线程",
+      "tag": "xrpc-remoting",
+      "pos": [742, 340],
+      "size": [140, 76],
+      "sources": [
+        { "path": "xrpc-remoting/src/main/java/com/xrpc/remoting/server/XrpcServer.java", "label": "XrpcServer" }
+      ]
+    },
+    {
+      "id": "exec",
+      "type": "backend",
+      "label": "执行管线",
+      "sublabel": "Filter 链 · 反射调用",
+      "tag": "xrpc-core",
+      "pos": [948, 340],
+      "size": [140, 76],
+      "sources": [
+        { "path": "xrpc-core/src/main/java/com/xrpc/core/server/ProviderServerHandler.java", "label": "ProviderServerHandler" },
+        { "path": "xrpc-core/src/main/java/com/xrpc/core/filter/DefaultFilterChain.java", "label": "DefaultFilterChain" }
+      ]
+    },
+    {
+      "id": "provider-app",
+      "type": "frontend",
+      "label": "业务实现（Provider）",
+      "sublabel": "接口的实现类",
+      "tag": "@XrpcService",
+      "pos": [1154, 340],
+      "size": [140, 76],
+      "sources": [
+        { "path": "xrpc-api/src/main/java/com/xrpc/api/annotation/XrpcService.java", "label": "@XrpcService" }
+      ]
+    },
+    {
+      "id": "registry",
+      "type": "database",
+      "label": "注册中心",
+      "sublabel": "Nacos / ZooKeeper",
+      "pos": [400, 60],
+      "size": [180, 64],
+      "sources": [
+        { "path": "xrpc-registry/xrpc-registry-nacos/src/main/java/com/xrpc/registry/nacos/NacosRegistry.java", "label": "NacosRegistry" }
+      ]
+    },
+    {
+      "id": "admin",
+      "type": "frontend",
+      "label": "xrpc-admin 控制台",
+      "sublabel": "指标 · 规则 · 打标 · drain",
+      "pos": [928, 60],
+      "size": [180, 64],
+      "sources": [
+        { "path": "xrpc-admin/src/main/java/com/xrpc/admin/AdminApplication.java", "label": "AdminApplication" }
+      ]
+    },
+    {
+      "id": "spi",
+      "type": "backend",
+      "label": "SPI 扩展点与可替换实现",
+      "sublabel": "序列化 · 注册中心 · 负载均衡 · 路由 · Filter · 容错 · 动态配置",
+      "tag": "xrpc-api @SPI",
+      "pos": [40, 600],
+      "size": [552, 84],
+      "sources": [
+        { "path": "xrpc-api/src/main/java/com/xrpc/api/spi/ExtensionLoader.java", "label": "ExtensionLoader" },
+        { "path": "xrpc-api/src/main/java/com/xrpc/api/extension/LoadBalance.java", "label": "LoadBalance" },
+        { "path": "xrpc-api/src/main/java/com/xrpc/api/extension/Registry.java", "label": "Registry" }
+      ]
+    },
+    {
+      "id": "http",
+      "type": "external",
+      "label": "HTTP/JSON 调用方",
+      "sublabel": "curl · 其他语言",
+      "pos": [722, 600],
+      "size": [180, 64],
+      "sources": [
+        { "path": "xrpc-core/src/main/java/com/xrpc/core/server/HttpJsonServer.java", "label": "HttpJsonServer" }
+      ]
+    }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "Consumer 进程", "wraps": ["consumer-app", "pipeline", "client"] },
+    { "kind": "region", "label": "Provider 进程", "wraps": ["server", "exec", "provider-app"] }
+  ],
+  "connections": [
+    { "id": "call-pipeline", "from": "consumer-app", "to": "pipeline", "variant": "emphasis" },
+    { "id": "call-client", "from": "pipeline", "to": "client", "variant": "emphasis" },
+    { "id": "call-tcp", "from": "client", "to": "server", "label": "TCP · xrpc 协议", "variant": "emphasis" },
+    { "id": "call-exec", "from": "server", "to": "exec", "variant": "emphasis" },
+    { "id": "call-impl", "from": "exec", "to": "provider-app", "variant": "emphasis" },
+    { "id": "subscribe", "from": "pipeline", "to": "registry", "label": "订阅地址", "variant": "dashed", "fromSide": "top", "toSide": "left" },
+    { "id": "register", "from": "server", "to": "registry", "label": "注册", "variant": "dashed", "fromSide": "top", "toSide": "right" },
+    { "id": "admin-endpoint", "from": "admin", "to": "exec", "label": "admin 端点", "variant": "dashed", "fromSide": "bottom", "toSide": "top", "labelAt": [1018, 138] },
+    { "id": "http-json", "from": "http", "to": "server", "label": "JSON", "variant": "dashed", "fromSide": "top", "toSide": "bottom" },
+    { "id": "spi-pipeline", "from": "spi", "to": "pipeline", "label": "LB · 路由 · 容错", "variant": "dashed", "fromSide": "top", "toSide": "bottom" }
+  ]
+}
